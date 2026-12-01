@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Locke &amp; Schnörres – Klickdummy</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="L&amp;S">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;500&family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#000; --ink-2:#1c1c1b; --mute:#6b6b6b; --line:#e4e4e4; --soft:#f5f5f4; --paper:#fff;
+  --ok:#1f6b3a; --warn:#8a5a00;
+  --r:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#ececea;color:var(--ink);font-family:"Open Sans",Helvetica,Arial,sans-serif;font-weight:300;letter-spacing:.2px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+
+/* Bühne */
+.stage{min-height:100%;display:flex;align-items:center;justify-content:center;gap:48px;padding:32px 16px}
+.notes{max-width:300px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.notes h2{font-family:Barlow,sans-serif;font-weight:500;letter-spacing:.18em;text-transform:uppercase;font-size:13px;margin-bottom:12px}
+.notes p{margin-bottom:12px}
+.notes .demo{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--ink);border-radius:var(--r);text-align:left;font-weight:400;font-size:13px;background:#fff}
+.notes .demo:hover{background:var(--ink);color:#fff}
+.phone{width:390px;height:844px;background:var(--paper);border-radius:44px;box-shadow:0 0 0 10px #111,0 30px 60px rgba(0,0,0,.25);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:760px){
+  body{background:var(--paper)}
+  .stage{padding:0;display:block}
+  .notes{display:none}
+  .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+  .screen{padding-top:max(8px,env(safe-area-inset-top))}
+}
+.demo-only{display:none}
+@media (max-width:760px){.demo-only{display:block}}
+
+/* Statusleiste */
+.statusbar{height:44px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px;font-size:13px;font-weight:600}
+@media (max-width:760px){.statusbar{display:none}}
+
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 22px 28px;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+
+/* Marke */
+.mark{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.2em;line-height:1.15}
+.mark .amp{font-weight:300;letter-spacing:0}
+.mark-sm{font-size:13px}
+.mark-xl{font-size:40px;letter-spacing:.16em}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px}
+.back{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:400}
+h1{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.14em;font-size:22px;line-height:1.25;margin-bottom:6px}
+h3{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:var(--mute);margin:26px 0 10px}
+.lead{font-size:15px;line-height:1.55;color:var(--ink-2)}
+.small{font-size:12.5px;color:var(--mute);line-height:1.5}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 16px;border-radius:var(--r);background:var(--ink);color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:400}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.btn.text{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:10px}
+.btn[disabled]{background:#cfcfcf;color:#fff;cursor:not-allowed}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{flex:1}
+
+/* Karten & Listen */
+.card{border:1px solid var(--ink);border-radius:var(--r);padding:18px}
+.card.soft{border-color:var(--line)}
+.card.dark{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card.dark .small{color:#bdbdbd}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.list{border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 2px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.item .t{font-size:15px;font-weight:400}
+.item .s{font-size:12.5px;color:var(--mute);margin-top:2px}
+.price{font-size:14px;white-space:nowrap}
+.chev{flex:none;opacity:.5}
+.big-date{font-family:Barlow,sans-serif;font-weight:500;font-size:30px;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.tag{display:inline-block;line-height:1.5;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px solid currentColor;border-radius:2px}
+.tag.fill{background:var(--ink);color:#fff;border-color:var(--ink)}
+.stack>*+*{margin-top:12px}
+.spacer{height:18px}
+
+/* Akkordeon */
+.acc-head{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 2px;border-bottom:1px solid var(--line);font-size:15px;font-weight:400;text-align:left}
+.acc-head .n{font-size:12px;color:var(--mute);margin-left:6px}
+.acc-body{padding:2px 0 8px 12px;border-bottom:1px solid var(--line)}
+.acc-body .item:last-child{border-bottom:0}
+.radio{width:20px;height:20px;border-radius:50%;border:1px solid var(--ink);flex:none;display:grid;place-items:center}
+.radio.on::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink)}
+
+/* Team */
+.team{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.person{border:1px solid var(--line);border-radius:var(--r);padding:16px 12px;text-align:center}
+.person.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.avatar{width:54px;height:54px;border-radius:50%;margin:0 auto 10px;background:var(--soft);display:grid;place-items:center;font-family:Barlow,sans-serif;font-weight:500;font-size:18px;letter-spacing:.1em}
+.person.on .avatar{background:var(--ink);color:#fff}
+.person .t{font-size:15px;font-weight:400}
+
+/* Tage & Slots */
+.days{display:flex;gap:8px;overflow-x:auto;margin:0 -22px;padding:2px 22px 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:58px;padding:10px 0;border:1px solid var(--line);border-radius:var(--r);text-align:center}
+.day .w{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
+.day .d{font-family:Barlow,sans-serif;font-weight:500;font-size:20px;margin-top:2px}
+.day .f{font-size:10px;margin-top:2px;color:var(--mute)}
+.day.full .d{color:#b5b5b5;text-decoration:line-through}
+.day.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.day.on .w,.day.on .f{color:#cfcfcf}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{padding:12px 0;border:1px solid var(--line);border-radius:var(--r);font-size:14px;font-weight:400;text-align:center}
+.slot.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.empty{border:1px dashed #bdbdbd;border-radius:var(--r);padding:22px 18px;text-align:center}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:400}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* Segment */
+.seg{display:flex;border:1px solid var(--ink);border-radius:var(--r);overflow:hidden;margin-bottom:18px}
+.seg button{flex:1;padding:11px 0;font-size:14px;font-weight:400}
+.seg button.on{background:var(--ink);color:#fff}
+
+/* Login */
+.login{display:flex;flex-direction:column;height:100%}
+.login .hero{flex:1;display:flex;flex-direction:column;justify-content:center}
+.field{display:flex;border-bottom:1px solid var(--ink);padding:12px 0;font-size:20px;gap:10px}
+.field input{border:0;outline:0;flex:1;font-size:20px;font-weight:300;background:none;min-width:0}
+.code{display:flex;gap:8px;justify-content:space-between}
+.code input{width:46px;height:56px;border:1px solid var(--ink);border-radius:var(--r);text-align:center;font-size:22px;font-weight:400;outline:0}
+.code input:focus{box-shadow:inset 0 0 0 1px var(--ink)}
+
+/* Toggle */
+.toggle{width:46px;height:28px;border-radius:999px;background:#d6d6d6;position:relative;flex:none;transition:background .2s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+.toggle.on{background:var(--ink)}
+.toggle.on::after{left:21px}
+
+/* Tabbar */
+.tabbar{flex:none;display:flex;border-top:1px solid var(--line);background:#fff;padding:6px 6px 22px}
+@media (max-width:760px){.tabbar{padding-bottom:max(10px,env(safe-area-inset-bottom))}}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#9a9a9a;position:relative}
+.tab.on{color:var(--ink);font-weight:600}
+.tab .dot{position:absolute;top:4px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--ink)}
+
+/* Sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:10px 22px 30px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:21;max-height:88%;overflow-y:auto}
+.sheet.show{transform:none}
+.grip{width:38px;height:4px;border-radius:2px;background:#d6d6d6;margin:0 auto 18px}
+
+/* Push */
+.push{position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));background:rgba(250,250,250,.97);backdrop-filter:blur(12px);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;gap:12px;transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,.9,.2,1);z-index:30;text-align:left;width:auto}
+.push.show{transform:none}
+.push .ico{width:38px;height:38px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;flex:none;font-family:Barlow,sans-serif;font-weight:500;font-size:13px;letter-spacing:.05em}
+.push .h{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.push .b{font-size:14px;line-height:1.4;margin-top:2px;font-weight:400}
+
+/* Toast */
+.toast{position:absolute;left:22px;right:22px;bottom:96px;background:var(--ink);color:#fff;border-radius:var(--r);padding:13px 16px;font-size:14px;font-weight:400;opacity:0;transform:translateY(10px);transition:all .25s;z-index:40;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+
+.countdown{font-family:Barlow,sans-serif;font-weight:500;font-size:44px;letter-spacing:.06em;text-align:center;margin:8px 0 2px}
+.progress{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin:4px 0 18px}
+.progress i{display:block;height:100%;background:var(--ink);transition:width 1s linear}
+.check{width:64px;height:64px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;margin:40px auto 22px}
+.center{text-align:center}
+.hr{height:1px;background:var(--line);margin:20px 0}
+.kv{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv span:first-child{color:var(--mute)}
+.kv span:last-child{font-weight:400;text-align:right}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="statusbar"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="screen" id="screen"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div class="scrim" id="scrim"></div>
+    <div class="sheet" id="sheet"></div>
+    <button class="push" id="push"></button>
+    <div class="toast" id="toast"></div>
+  </div>
+  <aside class="notes">
+    <h2>Klickdummy</h2>
+    <p>Kunden-App für Locke &amp; Schnörres. Buchen läuft über die Phorest-API, Warteliste und Tauschbörse sind Zusatzfunktionen der App.</p>
+    <p class="small">Alle Termine, Kunden und Verfügbarkeiten sind ausgedacht. Leistungen, Preise und Team stammen von der öffentlichen Buchungsseite.</p>
+    <h2 style="margin-top:22px">Demo</h2>
+    <button class="demo" onclick="triggerPush()">▸ Push: Wartelisten-Termin frei</button>
+    <button class="demo" onclick="triggerSwapPush()">▸ Push: Tauschanfrage erhalten</button>
+    <button class="demo" onclick="resetDemo()">↺ Von vorn (Login)</button>
+  </aside>
+</div>
+
+<script>
+/* ---------- Daten ---------- */
+const CATS = [
+  {n:'Herren Haarschnitt', s:[['Haarschnitt',48.5,45],['Haarschnitt Student',38.5,45]]},
+  {n:'Haare & Bart', s:[['Haare & Bart',68.5,60],['Haare & Bart Student',58.5,60]]},
+  {n:'Damen Haarschnitt', s:[['Pflegeschnitt',73.5,60],['Schnitt & Föhnen',61.5,60],['Schnitt & Föhnen Student',51.5,60]]},
+  {n:'Balayage', s:[['Balayage',226,180]]},
+  {n:'Strähnen ganzer Kopf', s:[['Strähnen ganzer Kopf',156,150]]},
+  {n:'Strähnen Oberkopf', s:[['Strähnen Oberkopf',93,105]]},
+  {n:'Coloration', s:[['Coloration',67,90]]},
+  {n:'Kinder Haarschnitt', s:[['Jungen 9 bis 13 Jahre',33.5,30],['Mädchen 9 bis 13 Jahre ohne Waschen',33.5,30],['Mädchen 9 bis 13 Jahre mit Waschen',39.5,45],['Mädchen/Junge bis 8 Jahre',29.5,30]]},
+  {n:'Kosmetik', s:[['Augenbrauen färben',15.5,15],['Augenbrauen zupfen',15.5,15],['Wimpern färben',15.5,15]]},
+  {n:'Styling', s:[['Styling',35.5,45],['Trocken föhnen',10.5,20]]},
+  {n:'Kopf & Bart', s:[['Kopf & Bart (Maschinenschnitt)',38.5,40]]},
+  {n:'Bart', s:[['Bart',28.5,20],['Bart lang',31.5,30],['Nassrasur',34.5,30]]},
+];
+const TEAM = [{n:'Egal',r:'Erste freie Person',i:'–'},{n:'Chico',r:'Inhaber',i:'C'},{n:'Ebby',r:'Team',i:'E'},{n:'Elke',r:'Team',i:'E'},{n:'Elmar',r:'Team',i:'E'}];
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const MON = ['Jan','Feb','März','Apr','Mai','Juni','Juli','Aug','Sep','Okt','Nov','Dez'];
+const eur = v => v.toFixed(2).replace('.',',')+' €';
+
+function buildDays(){
+  const out=[]; const d=new Date(2026,11,2);
+  while(out.length<12){ if(d.getDay()!==0 && d.getDay()!==1) out.push(new Date(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+const DAYS = buildDays();
+const FULL = new Set([2,3,7]); // Fr 4.12., Sa 5.12., Sa 12.12. ausgebucht
+function slotsFor(i){
+  if(FULL.has(i)) return [];
+  const all=['09:30','10:00','10:30','11:00','11:30','12:30','13:00','14:00','14:30','15:30','16:00','17:00','17:30','18:30'];
+  return all.filter((_,k)=>((k*7+i*3)%5)>1);
+}
+const fmtDay = d => `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+
+/* ---------- Zustand ---------- */
+const S = {
+  logged:false, loginStep:'phone', phone:'', tab:'home',
+  book:{step:'service', open:0, svc:null, staff:null, day:0, slot:null},
+  wlNew:null,
+  appts:[{id:1, svc:'Haarschnitt', staff:'Chico', date:DAYS[4], time:'10:30', price:48.5, dur:45, market:null}],
+  waitlist:[{id:1, svc:'Haare & Bart', staff:'Chico', days:['Fr','Sa'], times:['Vormittag'], until:'31. Dez'}],
+  market:[
+    {id:11, svc:'Haarschnitt', staff:'Chico', date:DAYS[2], time:'11:00', mode:'abgeben', want:''},
+    {id:12, svc:'Schnitt & Föhnen', staff:'Elke', date:DAYS[3], time:'15:30', mode:'tauschen', want:'sucht: Di oder Mi abends'},
+    {id:13, svc:'Bart', staff:'Ebby', date:DAYS[1], time:'17:30', mode:'abgeben', want:''},
+    {id:14, svc:'Coloration', staff:'Elke', date:DAYS[6], time:'09:30', mode:'tauschen', want:'sucht: Samstag, egal wann'},
+  ],
+  marketTab:'offers', notif:{wl:true, swap:true, remind:true},
+};
+
+/* ---------- Icons ---------- */
+const I = {
+  home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>',
+  book:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4.5" width="18" height="16.5" rx="1.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M12 13v5M9.5 15.5h5"/></svg>',
+  wait:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2.5h6"/></svg>',
+  swap:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
+  me:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  chev:'<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m9 5 7 7-7 7"/></svg>',
+  back:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m15 5-7 7 7 7"/></svg>',
+  down:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 9 7 7 7-7"/></svg>',
+  up:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m5 15 7-7 7 7"/></svg>',
+  check:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+};
+const MARK = (cls='mark-sm') => `<div class="mark ${cls}">Locke <span class="amp">&amp;</span><br>Schnörres</div>`;
+const MARK1 = `<div class="mark mark-sm">Locke <span class="amp">&amp;</span> Schnörres</div>`;
+
+/* ---------- Render ---------- */
+const $ = id => document.getElementById(id);
+function render(){
+  const sc=$('screen');
+  if(!S.logged){ $('tabbar').style.display='none'; sc.innerHTML=renderLogin(); bindCode(); return; }
+  $('tabbar').style.display='';
+  sc.innerHTML = ({home:renderHome, book:renderBook, wait:renderWait, swap:renderSwap, me:renderMe})[S.tab]();
+  renderTabs();
+}
+function go(tab){ S.tab=tab; if(tab==='book' && S.book.step==='done') resetBook(); render(); $('screen').scrollTop=0; }
+function renderTabs(){
+  const tabs=[['home','Start',I.home],['book','Buchen',I.book],['wait','Warteliste',I.wait],['swap','Börse',I.swap],['me','Profil',I.me]];
+  $('tabbar').innerHTML = tabs.map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${ic}${l}${k==='swap'&&S.market.length?'<span class="dot"></span>':''}</button>`).join('');
+}
+
+/* Login */
+function renderLogin(){
+  if(S.loginStep==='phone') return `<div class="login">
+    <div class="hero">${MARK('mark-xl')}<div class="spacer"></div><p class="lead">Termine buchen, auf die Warteliste setzen und Termine tauschen.</p></div>
+    <div class="stack">
+      <label class="small">Deine Handynummer – die gleiche, die du bei uns im Salon angegeben hast.</label>
+      <div class="field"><span>+49</span><input id="tel" inputmode="tel" placeholder="151 2345 6789" value="${S.phone}" oninput="S.phone=this.value"></div>
+      <div class="spacer"></div>
+      <button class="btn" onclick="S.loginStep='code';render()">Code per SMS senden</button>
+      <p class="small center">Kein Passwort nötig. Wir verbinden die App mit deinem Kundenkonto bei Locke &amp; Schnörres.</p>
+      <p class="center"><span class="tag">Klickdummy · keine echten Buchungen · Eingaben werden nicht gespeichert</span></p>
+    </div></div>`;
+  if(S.loginStep==='code') return `<div class="login">
+    <div class="topbar"><button class="back" onclick="S.loginStep='phone';render()">${I.back} Zurück</button></div>
+    <h1>Code eingeben</h1><p class="lead">Wir haben dir einen 6-stelligen Code an +49 ${S.phone||'151 2345 6789'} geschickt.</p>
+    <div class="spacer"></div>
+    <div class="code" id="code">${'<input maxlength="1" inputmode="numeric">'.repeat(6)}</div>
+    <div class="spacer"></div>
+    <p class="small">Demo: beliebige Ziffern eintippen.</p>
+    <div style="flex:1"></div>
+    <button class="btn text" onclick="toast('Neuer Code verschickt')">Code erneut senden</button></div>`;
+  return `<div class="login"><div class="hero center">
+    <div class="check">${I.check}</div>
+    <h1>Hallo Alex!</h1>
+    <p class="lead">Wir haben dein Kundenkonto gefunden. Deine Termine bei uns siehst du ab jetzt in der App.</p>
+    </div><button class="btn" onclick="S.logged=true;render()">Los geht's</button></div>`;
+}
+function bindCode(){
+  const box=$('code'); if(!box) return;
+  const ins=[...box.querySelectorAll('input')]; ins[0].focus();
+  ins.forEach((el,k)=>{
+    el.addEventListener('input',()=>{ el.value=el.value.replace(/\D/g,''); if(el.value&&k<5) ins[k+1].focus(); if(ins.every(i=>i.value)){ S.loginStep='found'; setTimeout(render,250);} });
+    el.addEventListener('keydown',e=>{ if(e.key==='Backspace'&&!el.value&&k>0) ins[k-1].focus(); });
+  });
+}
+
+/* Start */
+function apptCard(a, big){
+  return `<div class="card ${big?'dark':''}">
+    <div class="row"><span class="small">${a.market?'In der Tauschbörse':(big?'Dein nächster Termin':'Weiterer Termin')}</span>${a.market?'<span class="tag">'+(a.market==='tauschen'?'Tausch':'Abgabe')+'</span>':''}</div>
+    <div class="big-date" style="margin-top:8px">${fmtDay(a.date)}</div>
+    <div style="font-size:18px;margin-top:2px">${a.time} Uhr</div>
+    <div class="small" style="margin-top:8px">${a.svc} · bei ${a.staff} · ${a.dur} Min · ${eur(a.price)}</div>
+    ${big?`<div class="btn-row" style="margin-top:16px">
+      <button class="btn ghost" style="padding:11px" onclick="openAppt(${a.id})">Ändern</button>
+      <button class="btn ghost" style="padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot ansehen':'Tauschen'}</button></div>`:''}
+  </div>`;
+}
+function renderHome(){
+  const next=S.appts[0];
+  return `<div class="topbar">${MARK()}<span class="small">Sülz</span></div>
+  <h1>Hallo, Alex</h1>
+  <p class="lead">Schön, dass du da bist.</p>
+  <div class="spacer"></div>
+  ${next?apptCard(next,true):`<div class="empty"><p class="lead">Du hast gerade keinen Termin.</p></div>`}
+  ${S.appts.slice(1).map(a=>'<div style="margin-top:12px">'+apptCard(a)+'</div>').join('')}
+  <div style="margin-top:14px"><button class="btn" onclick="go('book')">Neuen Termin buchen</button></div>
+  <h3>Warteliste</h3>
+  <button class="item" onclick="go('wait')"><div><div class="t">${S.waitlist.length} ${S.waitlist.length===1?'Wunsch':'Wünsche'} aktiv</div><div class="s">Wir melden uns, sobald etwas frei wird.</div></div>${I.chev}</button>
+  <h3>Tauschbörse</h3>
+  <button class="item" onclick="go('swap')"><div><div class="t">${S.market.length} Termine diese Woche abzugeben</div><div class="s">z. B. ${S.market[0]?fmtDay(S.market[0].date)+', '+S.market[0].time+' bei '+S.market[0].staff:''}</div></div>${I.chev}</button>
+  <h3>Salon</h3>
+  <div class="list">
+    <div class="kv"><span>Adresse</span><span>Sülzburgstr. 129, 50937 Köln</span></div>
+    <div class="kv"><span>Telefon</span><span>0221 34669614</span></div>
+  </div>`;
+}
+
+/* Buchen */
+function resetBook(){ S.book={step:'service',open:0,svc:null,staff:null,day:0,slot:null}; }
+function renderBook(){
+  const b=S.book;
+  const steps={service:1,staff:2,time:3,confirm:4};
+  const head = (title,backTo)=>`<div class="topbar">${backTo?`<button class="back" onclick="S.book.step='${backTo}';render()">${I.back} Zurück</button>`:MARK1}<span class="small">${steps[b.step]?'Schritt '+steps[b.step]+' von 4':''}</span></div><h1>${title}</h1>`;
+  if(b.step==='service') return head('Leistung wählen') + `<div class="spacer"></div>` + CATS.map((c,ci)=>`
+    <button class="acc-head" onclick="S.book.open=${b.open===ci?-1:ci};render()"><span>${c.n}<span class="n">${c.s.length}</span></span>${b.open===ci?I.up:I.down}</button>
+    ${b.open===ci?`<div class="acc-body">${c.s.map((s,si)=>`<button class="item" onclick="pickSvc(${ci},${si})"><div><div class="t">${s[0]}</div><div class="s">${s[2]} Min</div></div><span class="price">ab ${eur(s[1])}</span></button>`).join('')}</div>`:''}`).join('')
+    + `<p class="small" style="margin-top:16px">Studententarif: bei einem Nettoeinkommen unter 1.000 € im Monat.</p>`;
+  if(b.step==='staff') return head('Bei wem?','service') + `<p class="lead">${b.svc[0]}</p><div class="spacer"></div><div class="team">${TEAM.map((p,k)=>`
+    <button class="person ${b.staff===p.n?'on':''}" style="${k===0?'grid-column:1/-1':''}" onclick="S.book.staff='${p.n}';S.book.step='time';render()"><div class="avatar">${p.i}</div><div class="t">${p.n}</div><div class="small">${p.r}</div></button>`).join('')}</div>`;
+  if(b.step==='time'){
+    const sl=slotsFor(b.day);
+    return head('Wann passt es?','staff') + `<p class="lead">${b.svc[0]} · ${b.staff==='Egal'?'erste freie Person':'bei '+b.staff}</p><div class="spacer"></div>
+    <div class="days">${DAYS.map((d,k)=>`<button class="day ${k===b.day?'on':''} ${FULL.has(k)?'full':''}" onclick="S.book.day=${k};S.book.slot=null;render()"><div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="f">${FULL.has(k)?'voll':MON[d.getMonth()]}</div></button>`).join('')}</div>
+    <h3>${fmtDay(DAYS[b.day])}</h3>
+    ${sl.length?`<div class="slots">${sl.map(t=>`<button class="slot ${b.slot===t?'on':''}" onclick="S.book.slot='${t}';render()">${t}</button>`).join('')}</div>
+      <div class="spacer"></div><button class="btn" ${b.slot?'':'disabled'} onclick="S.book.step='confirm';render()">Weiter</button>`
+    :`<div class="empty"><p class="lead" style="font-weight:400">Leider ausgebucht.</p><p class="small" style="margin:6px 0 16px">Setz dich auf die Warteliste. Wird etwas frei, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten für dich reserviert.</p>
+      <button class="btn" onclick="wlFromBooking()">Auf die Warteliste</button></div>`}
+    <p class="small" style="margin-top:16px">Nichts Passendes dabei? <u style="cursor:pointer" onclick="wlFromBooking()">Wunschzeit auf die Warteliste setzen</u></p>`;
+  }
+  if(b.step==='confirm') return head('Alles richtig?','time') + `<div class="spacer"></div>
+    <div class="card"><div class="big-date">${fmtDay(DAYS[b.day])}</div><div style="font-size:18px;margin-top:2px">${b.slot} Uhr</div></div>
+    <div class="list" style="margin-top:14px">
+      <div class="kv"><span>Leistung</span><span>${b.svc[0]}</span></div>
+      <div class="kv"><span>Bei</span><span>${b.staff==='Egal'?'Chico':b.staff}</span></div>
+      <div class="kv"><span>Dauer</span><span>${b.svc[2]} Min</span></div>
+      <div class="kv"><span>Preis</span><span>ab ${eur(b.svc[1])}</span></div>
+    </div>
+    <p class="small" style="margin-top:14px">Bezahlt wird im Salon. Kostenlos absagen bis 24 Stunden vorher.</p>
+    <div class="spacer"></div><button class="btn" onclick="confirmBooking()">Verbindlich buchen</button>`;
+  if(b.step==='done') return `<div class="center"><div class="check">${I.check}</div><h1>Gebucht!</h1>
+    <p class="lead">${fmtDay(DAYS[b.day])}, ${b.slot} Uhr<br>${b.svc[0]} bei ${b.staff==='Egal'?'Chico':b.staff}</p>
+    <p class="small" style="margin-top:10px">Du bekommst eine Bestätigung per SMS und eine Erinnerung am Vortag.</p></div>
+    <div class="spacer"></div><button class="btn" onclick="go('home')">Zur Übersicht</button>
+    <button class="btn text" onclick="toast('Termin im Kalender gespeichert')">In meinen Kalender</button>`;
+}
+function pickSvc(ci,si){ S.book.svc=CATS[ci].s[si]; S.book.step='staff'; render(); $('screen').scrollTop=0; }
+function confirmBooking(){
+  const b=S.book;
+  S.appts.push({id:Date.now(), svc:b.svc[0], staff:b.staff==='Egal'?'Chico':b.staff, date:DAYS[b.day], time:b.slot, price:b.svc[1], dur:b.svc[2], market:null});
+  S.appts.sort((x,y)=>x.date-y.date || x.time.localeCompare(y.time));
+  b.step='done'; render();
+}
+function wlFromBooking(){
+  const b=S.book; const d=DAYS[b.day];
+  S.wlNew={svc:b.svc?b.svc[0]:'Haarschnitt', staff:b.staff||'Egal', days:[WD[d.getDay()]], times:[], until:'31. Dez'};
+  S.tab='wait'; render(); $('screen').scrollTop=0;
+}
+
+/* Warteliste */
+const ALL_DAYS=['Di','Mi','Do','Fr','Sa'], ALL_TIMES=['Vormittag','Mittag','Nachmittag','Abend'];
+function renderWait(){
+  if(S.wlNew) return renderWlForm();
+  return `<div class="topbar">${MARK1}</div><h1>Warteliste</h1>
+  <p class="lead">Du sagst uns, wann es dir passt. Sagt jemand ab, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten nur für dich reserviert.</p>
+  <h3>Deine Wünsche</h3>
+  ${S.waitlist.length?S.waitlist.map(w=>`<div class="card soft" style="margin-bottom:10px">
+    <div class="row"><div><div style="font-size:16px;font-weight:400">${w.svc}</div><div class="small">${w.staff==='Egal'?'Egal bei wem':'bei '+w.staff}</div></div><span class="tag fill">Aktiv</span></div>
+    <div class="small" style="margin-top:10px">${w.days.join(', ')}${w.times.length?' · '+w.times.join(', '):' · ganztags'}<br>bis ${w.until}</div>
+    <div class="row" style="margin-top:12px"><span class="small">Platz 2 von 5 für diesen Wunsch</span><button class="small" style="text-decoration:underline" onclick="removeWl(${w.id})">Entfernen</button></div>
+  </div>`).join(''):`<div class="empty"><p class="lead">Noch keine Wünsche.</p></div>`}
+  <div class="spacer"></div>
+  <button class="btn" onclick="S.wlNew={svc:'Haarschnitt',staff:'Egal',days:[],times:[],until:'31. Dez'};render()">Neuen Wunsch anlegen</button>
+  <h3>So funktioniert's</h3>
+  <div class="list">
+    <div class="item"><div><div class="t">1 · Wunsch anlegen</div><div class="s">Leistung, Person, Tage und Uhrzeit</div></div></div>
+    <div class="item"><div><div class="t">2 · Nachricht bekommen</div><div class="s">Sobald ein passender Termin frei wird</div></div></div>
+    <div class="item"><div><div class="t">3 · Innerhalb von 15 Minuten zusagen</div><div class="s">Sonst geht er an den Nächsten auf der Liste</div></div></div>
+  </div>`;
+}
+function renderWlForm(){
+  const w=S.wlNew;
+  const svcs=['Haarschnitt','Haare & Bart','Schnitt & Föhnen','Pflegeschnitt','Bart','Coloration'];
+  if(!svcs.includes(w.svc)) svcs.unshift(w.svc);
+  const tog=(arr,v)=>`(function(){const a=S.wlNew.${arr};const i=a.indexOf('${v}');i<0?a.push('${v}'):a.splice(i,1);render()})()`;
+  return `<div class="topbar"><button class="back" onclick="S.wlNew=null;render()">${I.back} Abbrechen</button></div>
+  <h1>Neuer Wunsch</h1>
+  <h3>Leistung</h3><div class="chips">${svcs.map(s=>`<button class="chip ${w.svc===s?'on':''}" onclick="S.wlNew.svc='${s}';render()">${s}</button>`).join('')}</div>
+  <h3>Bei wem</h3><div class="chips">${TEAM.map(p=>`<button class="chip ${w.staff===p.n?'on':''}" onclick="S.wlNew.staff='${p.n}';render()">${p.n}</button>`).join('')}</div>
+  <h3>An welchen Tagen</h3><div class="chips">${ALL_DAYS.map(d=>`<button class="chip ${w.days.includes(d)?'on':''}" onclick="${tog('days',d)}">${d}</button>`).join('')}</div>
+  <h3>Tageszeit</h3><div class="chips">${ALL_TIMES.map(t=>`<button class="chip ${w.times.includes(t)?'on':''}" onclick="${tog('times',t)}">${t}</button>`).join('')}</div>
+  <p class="small" style="margin-top:8px">Nichts gewählt = ganztags.</p>
+  <h3>Wie lange suchen</h3><div class="chips">${['14. Dez','31. Dez','31. Jan'].map(u=>`<button class="chip ${w.until===u?'on':''}" onclick="S.wlNew.until='${u}';render()">bis ${u}</button>`).join('')}</div>
+  <div class="spacer"></div>
+  <button class="btn" ${w.days.length?'':'disabled'} onclick="saveWl()">Auf die Warteliste</button>
+  ${w.days.length?'':'<p class="small center" style="margin-top:8px">Bitte mindestens einen Tag wählen.</p>'}`;
+}
+function saveWl(){ S.waitlist.push({...S.wlNew,id:Date.now()}); S.wlNew=null; render(); toast('Du stehst auf der Warteliste'); }
+function removeWl(id){ S.waitlist=S.waitlist.filter(w=>w.id!==id); render(); toast('Wunsch entfernt'); }
+
+/* Tauschbörse */
+function renderSwap(){
+  const mine=S.appts;
+  S.market.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time));
+  return `<div class="topbar">${MARK1}</div><h1>Tauschbörse</h1>
+  <p class="lead">Termine übernehmen, abgeben oder tauschen – ohne im Salon anzurufen.</p><div class="spacer"></div>
+  <div class="seg"><button class="${S.marketTab==='offers'?'on':''}" onclick="S.marketTab='offers';render()">Angebote</button><button class="${S.marketTab==='mine'?'on':''}" onclick="S.marketTab='mine';render()">Meine Termine</button></div>
+  ${S.marketTab==='offers'?
+    (S.market.length?S.market.map(m=>`<div class="card soft" style="margin-bottom:10px">
+      <div class="row"><div class="big-date" style="font-size:22px">${fmtDay(m.date)}</div><span class="tag ${m.mode==='tauschen'?'':'fill'}">${m.mode==='tauschen'?'Tausch':'Frei'}</span></div>
+      <div style="font-size:16px;margin-top:2px">${m.time} Uhr · ${m.svc}</div>
+      <div class="small" style="margin-top:4px">bei ${m.staff}${m.want?' · '+m.want:''}</div>
+      <div style="margin-top:12px"><button class="btn ${m.mode==='tauschen'?'ghost':''}" style="padding:11px" onclick="takeOffer(${m.id})">${m.mode==='tauschen'?'Tausch anbieten':'Termin übernehmen'}</button></div>
+    </div>`).join('')+`<p class="small" style="margin-top:6px">Angebote sind anonym. Leistung und Dauer müssen zu deinem Wunsch passen – das prüft die App.</p>`
+    :`<div class="empty"><p class="lead">Gerade keine Angebote.</p></div>`)
+  : (mine.length?mine.map(a=>`<div style="margin-bottom:10px">${apptCard(a)}<div style="margin-top:-1px"><button class="btn ${a.market?'ghost':''}" style="border-radius:0 0 4px 4px;padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot zurückziehen':'In die Tauschbörse stellen'}</button></div></div>`).join('')
+    :`<div class="empty"><p class="lead">Du hast keine Termine.</p></div>`)}`;
+}
+function takeOffer(id){
+  const m=S.market.find(x=>x.id===id);
+  if(m.mode==='tauschen'){
+    const mine=S.appts.filter(a=>!a.market);
+    openSheet(`<h1>Tausch anbieten</h1><p class="lead">${fmtDay(m.date)}, ${m.time} Uhr · ${m.svc} bei ${m.staff}</p>
+      <p class="small" style="margin-top:4px">${m.want}</p>
+      <h3>Welchen deiner Termine bietest du an?</h3>
+      ${mine.length?`<div class="list">${mine.map((a,k)=>`<button class="item" onclick="sendSwap(${id},${a.id})"><div><div class="t">${fmtDay(a.date)}, ${a.time} Uhr</div><div class="s">${a.svc} bei ${a.staff}</div></div>${I.chev}</button>`).join('')}</div>`:'<p class="lead">Du hast keinen Termin zum Tauschen.</p>'}
+      <p class="small" style="margin-top:14px">Die andere Person sieht nur Tag, Uhrzeit und Leistung – nicht deinen Namen.</p>`);
+  } else {
+    openSheet(`<h1>Termin übernehmen?</h1><div class="spacer"></div>
+      <div class="card"><div class="big-date" style="font-size:24px">${fmtDay(m.date)}</div><div style="font-size:17px;margin-top:2px">${m.time} Uhr</div><div class="small" style="margin-top:6px">${m.svc} bei ${m.staff}</div></div>
+      <p class="small" style="margin-top:14px">Der Termin wird direkt im Salonkalender auf dich umgebucht.</p><div class="spacer"></div>
+      <button class="btn" onclick="acceptOffer(${id})">Ja, übernehmen</button><button class="btn text" onclick="closeSheet()">Abbrechen</button>`);
+  }
+}
+function acceptOffer(id){
+  const m=S.market.find(x=>x.id===id);
+  const p=CATS.flatMap(c=>c.s).find(s=>s[0]===m.svc)||['',48.5,45];
+  S.appts.push({id:Date.now(),svc:m.svc,staff:m.staff,date:m.date,time:m.time,price:p[1],dur:p[2],market:null});
+  S.appts.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time));
+  S.market=S.market.filter(x=>x.id!==id); closeSheet(); render(); toast('Termin übernommen – er steht jetzt bei dir');
+}
+function sendSwap(){ closeSheet(); toast('Tauschanfrage verschickt. Wir melden uns.'); }
+function offerAppt(id){
+  const a=S.appts.find(x=>x.id===id);
+  if(a.market){ a.market=null; render(); toast('Angebot zurückgezogen'); return; }
+  openSheet(`<h1>Termin anbieten</h1><p class="lead">${fmtDay(a.date)}, ${a.time} Uhr · ${a.svc} bei ${a.staff}</p>
+    <h3>Was möchtest du?</h3>
+    <div class="list">
+      <button class="item" onclick="setMarket(${id},'abgeben')"><div><div class="t">Abgeben</div><div class="s">Geht zuerst an die Warteliste, dann in die Börse. Du bleibst gebucht, bis jemand übernimmt.</div></div>${I.chev}</button>
+      <button class="item" onclick="setMarket(${id},'tauschen')"><div><div class="t">Tauschen</div><div class="s">Du suchst einen anderen Termin für die gleiche Leistung.</div></div>${I.chev}</button>
+    </div>
+    <p class="small" style="margin-top:14px">Lieber gar nicht kommen? <u style="cursor:pointer" onclick="cancelAppt(${id})">Termin absagen</u></p>`);
+}
+function setMarket(id,mode){ S.appts.find(x=>x.id===id).market=mode; closeSheet(); render(); toast(mode==='tauschen'?'Dein Termin steht zum Tausch':'Dein Termin wird angeboten'); }
+function openAppt(id){
+  const a=S.appts.find(x=>x.id===id);
+  openSheet(`<h1>Termin ändern</h1><p class="lead">${fmtDay(a.date)}, ${a.time} Uhr · ${a.svc} bei ${a.staff}</p><div class="spacer"></div>
+    <div class="list">
+      <button class="item" onclick="closeSheet();S.book={step:'time',open:0,svc:['${a.svc}',${a.price},${a.dur}],staff:'${a.staff}',day:0,slot:null};go('book')"><div><div class="t">Verschieben</div><div class="s">Neuen Tag und neue Uhrzeit wählen</div></div>${I.chev}</button>
+      <button class="item" onclick="offerAppt(${id})"><div><div class="t">Tauschen oder abgeben</div><div class="s">Über die Tauschbörse</div></div>${I.chev}</button>
+      <button class="item" onclick="cancelAppt(${id})"><div><div class="t">Absagen</div><div class="s">Kostenlos bis 24 Stunden vorher</div></div>${I.chev}</button>
+    </div>`);
+}
+function cancelAppt(id){ S.appts=S.appts.filter(x=>x.id!==id); closeSheet(); render(); toast('Termin abgesagt – die Warteliste wird informiert'); }
+
+/* Profil */
+function renderMe(){
+  const t=(k,l,s)=>`<div class="item"><div><div class="t">${l}</div><div class="s">${s}</div></div><button class="toggle ${S.notif[k]?'on':''}" onclick="S.notif.${k}=!S.notif.${k};render()" aria-label="${l}"></button></div>`;
+  return `<div class="topbar">${MARK1}</div><h1>Profil</h1><div class="spacer"></div>
+  <div class="row" style="justify-content:flex-start;gap:14px"><div class="avatar" style="margin:0;background:var(--ink);color:#fff">A</div><div><div style="font-size:17px;font-weight:400">Alex Beispiel</div><div class="small">+49 ${S.phone||'151 2345 6789'}</div></div></div>
+  <h3>Benachrichtigungen</h3>
+  <div class="list">${t('wl','Warteliste','Wenn ein Wunschtermin frei wird')}${t('swap','Tauschbörse','Neue Angebote und Tauschanfragen')}${t('remind','Erinnerungen','Am Tag vor deinem Termin')}</div>
+  <h3>Konto</h3>
+  <div class="list">
+    <div class="kv"><span>Kundenkonto</span><span>verbunden ✓</span></div>
+    <div class="kv"><span>Bisherige Termine</span><span>14</span></div>
+  </div>
+  <h3>Rechtliches</h3>
+  <div class="list"><button class="item"><div class="t">Datenschutz</div>${I.chev}</button><button class="item"><div class="t">Impressum</div>${I.chev}</button></div>
+  <div class="demo-only">
+    <h3>Demo (nur im Klickdummy)</h3>
+    <div class="list">
+      <button class="item" onclick="go('home');setTimeout(triggerPush,400)"><div><div class="t">Push: Wartelisten-Termin frei</div><div class="s">Kommt nach kurzer Pause oben rein</div></div>${I.chev}</button>
+      <button class="item" onclick="go('home');setTimeout(triggerSwapPush,400)"><div><div class="t">Push: Tauschanfrage erhalten</div><div class="s">Kommt nach kurzer Pause oben rein</div></div>${I.chev}</button>
+    </div>
+  </div>
+  <div class="spacer"></div><button class="btn ghost" onclick="resetDemo()">Abmelden</button>`;
+}
+
+/* Push & Reservierung */
+let cdTimer=null;
+function triggerPush(){
+  if(!S.logged){ S.logged=true; render(); }
+  const p=$('push');
+  p.innerHTML=`<div class="ico">L&amp;S</div><div style="flex:1"><div class="h"><span>LOCKE &amp; SCHNÖRRES</span><span>jetzt</span></div><div class="b">Dein Wunschtermin ist frei: Sa, 5. Dez, 10:30 · Haare &amp; Bart bei Chico. 15 Min für dich reserviert.</div></div>`;
+  p.onclick=()=>{ p.classList.remove('show'); openHold(); };
+  p.classList.add('show'); setTimeout(()=>p.classList.remove('show'),7000);
+}
+function openHold(){
+  let left=15*60;
+  openSheet(`<span class="tag fill">Für dich reserviert</span><div class="spacer"></div>
+    <h1>Termin frei geworden</h1><p class="lead">Jemand hat abgesagt. Der Termin passt zu deinem Wunsch auf der Warteliste.</p>
+    <div class="card" style="margin-top:16px"><div class="big-date" style="font-size:24px">Sa, 5. Dez</div><div style="font-size:17px;margin-top:2px">10:30 Uhr</div><div class="small" style="margin-top:6px">Haare &amp; Bart bei Chico · 60 Min · ab 68,50 €</div></div>
+    <div class="countdown" id="cd">15:00</div><div class="small center">Zeit zum Zusagen</div>
+    <div class="progress"><i id="cdbar" style="width:100%"></i></div>
+    <button class="btn" onclick="acceptHold()">Termin annehmen</button>
+    <button class="btn text" onclick="declineHold()">Passt nicht – an den Nächsten geben</button>`);
+  clearInterval(cdTimer);
+  cdTimer=setInterval(()=>{ left--; const el=$('cd'); if(!el){clearInterval(cdTimer);return;} el.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`; $('cdbar').style.width=(left/900*100)+'%'; if(left<=0) clearInterval(cdTimer); },1000);
+}
+function acceptHold(){
+  clearInterval(cdTimer);
+  S.appts.push({id:Date.now(),svc:'Haare & Bart',staff:'Chico',date:DAYS[3],time:'10:30',price:68.5,dur:60,market:null});
+  S.appts.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time));
+  S.waitlist=S.waitlist.filter(w=>w.svc!=='Haare & Bart');
+  closeSheet(); S.tab='home'; render(); toast('Gebucht! Dein Wunsch ist von der Warteliste entfernt.');
+}
+function declineHold(){ clearInterval(cdTimer); closeSheet(); toast('Alles klar – du bleibst auf der Warteliste'); }
+function triggerSwapPush(){
+  if(!S.logged){ S.logged=true; render(); }
+  const p=$('push'); const a=S.appts[0];
+  p.innerHTML=`<div class="ico">L&amp;S</div><div style="flex:1"><div class="h"><span>LOCKE &amp; SCHNÖRRES</span><span>jetzt</span></div><div class="b">Tauschanfrage: Jemand bietet Di, 8. Dez, 18:30 für deinen Termin am ${a?fmtDay(a.date):'Fr'}.</div></div>`;
+  p.onclick=()=>{ p.classList.remove('show'); openSwapReq(); };
+  p.classList.add('show'); setTimeout(()=>p.classList.remove('show'),7000);
+}
+function openSwapReq(){
+  const a=S.appts[0]; if(!a){ toast('Kein Termin zum Tauschen'); return; }
+  openSheet(`<h1>Tauschanfrage</h1><p class="lead">Jemand möchte mit dir tauschen.</p><div class="spacer"></div>
+    <div class="small">Du gibst ab</div>
+    <div class="card soft" style="margin:6px 0 12px"><div style="font-size:16px;font-weight:400">${fmtDay(a.date)}, ${a.time} Uhr</div><div class="small">${a.svc} bei ${a.staff}</div></div>
+    <div class="center" style="opacity:.5">${I.swap}</div>
+    <div class="small" style="margin-top:6px">Du bekommst</div>
+    <div class="card" style="margin-top:6px"><div style="font-size:16px;font-weight:400">Di, 8. Dez, 18:30 Uhr</div><div class="small">${a.svc} bei ${a.staff}</div></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="acceptSwap()">Tausch annehmen</button><button class="btn text" onclick="closeSheet();toast('Anfrage abgelehnt')">Ablehnen</button>`);
+}
+function acceptSwap(){ const a=S.appts[0]; a.date=DAYS[5]; a.time='18:30'; a.market=null; S.appts.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time)); closeSheet(); S.tab='home'; render(); toast('Getauscht! Beide Termine sind umgebucht.'); }
+
+/* Sheet & Toast */
+function openSheet(html){ $('sheet').innerHTML='<div class="grip"></div>'+html; $('sheet').classList.add('show'); $('scrim').classList.add('show'); $('sheet').scrollTop=0; }
+function closeSheet(){ clearInterval(cdTimer); $('sheet').classList.remove('show'); $('scrim').classList.remove('show'); }
+$('scrim').onclick=closeSheet;
+let tt=null;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),2600); }
+function resetDemo(){ location.reload(); }
+
+S.market.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time));
+render();
+</script>
+</body>
+</html>
