@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Locke &amp; Schnörres – Klickdummy</title>
+<title>Locke &amp; Schnörres</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -154,7 +154,13 @@ h3{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter
 .check-row .box.on{background:var(--ink);color:var(--paper)}
 .check-row .t{display:block;font-size:15px;font-weight:400}
 .check-row .s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
-.demo-box{border:1px dashed #bdbdbd;border-radius:var(--r);padding:10px 12px}
+.input.verified{display:flex;justify-content:space-between;align-items:center;border-bottom-color:var(--line);color:var(--ink)}
+.input.verified span{font-size:12.5px;color:var(--mute)}
+.form .field{font-size:17px;padding:10px 0}.form .field input{font-size:17px}
+.month{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.month b{font-weight:400;font-size:16px}
+.month button{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--r);font-size:20px;line-height:1}
+.month button:disabled{opacity:.3}
 .team-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
 .team-strip .avatar{width:48px;height:48px;font-size:16px;margin-bottom:8px}
 .team-strip .t{font-size:14px;font-weight:400}
@@ -214,11 +220,11 @@ h3{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter
     <div class="toast" id="toast"></div>
   </div>
   <aside class="notes">
-    <h2>Klickdummy</h2>
+    <h2>Kunden-App</h2>
     <p>Kunden-App für Locke &amp; Schnörres. Buchen läuft über die Phorest-API, Warteliste und Tauschbörse sind Zusatzfunktionen der App.</p>
     <p>Start ohne Login wie die Phorest-Buchungsseite. Anmelden oder registrieren erst beim Buchen, für die Warteliste oder die Tauschbörse.</p>
     <p class="small">Alle Termine, Kunden und Verfügbarkeiten sind ausgedacht. Leistungen, Preise und Team stammen von der öffentlichen Buchungsseite.</p>
-    <h2 style="margin-top:22px">Demo</h2>
+    <h2 style="margin-top:22px">Ausprobieren</h2>
     <button class="demo" onclick="triggerPush()">▸ Push: Wartelisten-Termin frei</button>
     <button class="demo" onclick="triggerSwapPush()">▸ Push: Tauschanfrage erhalten</button>
     <button class="demo" onclick="resetDemo()">↺ Von vorn (als Gast)</button>
@@ -246,12 +252,22 @@ const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const MON = ['Jan','Feb','März','Apr','Mai','Juni','Juli','Aug','Sep','Okt','Nov','Dez'];
 const eur = v => v.toFixed(2).replace('.',',')+' €';
 
+const MONL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const CLOSED = ['2026-12-25','2026-12-26','2027-01-01']; // Feiertage
 function buildDays(){
-  const out=[]; const d=new Date(2026,11,2);
-  while(out.length<12){ if(d.getDay()!==0 && d.getDay()!==1) out.push(new Date(d)); d.setDate(d.getDate()+1); }
+  const out=[]; const d=new Date(2026,11,2), end=new Date(2027,2,31);
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  while(d<=end){ if(d.getDay()!==0 && d.getDay()!==1 && !CLOSED.includes(iso(d))) out.push(new Date(d)); d.setDate(d.getDate()+1); }
   return out;
 }
+const mkey = d => d.getFullYear()*12+d.getMonth();
 const DAYS = buildDays();
+const MONTHS = [...new Set(DAYS.map(mkey))];
+function setMonth(step){
+  const b=S.book; const cur=MONTHS.indexOf(mkey(DAYS[b.day]));
+  const m=MONTHS[Math.max(0,Math.min(MONTHS.length-1,cur+step))];
+  b.day=DAYS.findIndex(d=>mkey(d)===m); b.slot=null; render();
+}
 const FULL = new Set([2,3,7]); // Fr 4.12., Sa 5.12., Sa 12.12. ausgebucht
 function slotsFor(i){
   if(FULL.has(i)) return [];
@@ -309,11 +325,11 @@ function render(){
 function go(tab){ S.tab=tab; if(tab==='book' && S.book.step==='done') resetBook(); render(); $('screen').scrollTop=0; }
 function renderTabs(){
   const tabs=[['home','Start',I.home],['book','Buchen',I.book],['wait','Warteliste',I.wait],['swap','Börse',I.swap],['me',S.logged?'Profil':'Anmelden',I.me]];
-  $('tabbar').innerHTML = tabs.map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${ic}${l}${k==='swap'&&S.market.length?'<span class="dot"></span>':''}</button>`).join('');
+  $('tabbar').innerHTML = tabs.map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${ic}${l}${k==='swap'&&S.logged&&S.market.length?'<span class="dot"></span>':''}</button>`).join('');
 }
 const guestBox = (text, then) => `<div class="empty"><p class="lead">${text}</p><div class="spacer"></div>
   <button class="btn" onclick="startAuth('${then}')">Anmelden oder registrieren</button>
-  <p class="small" style="margin-top:10px">Mit deiner Handynummer, ohne Passwort.</p></div>`;
+  <p class="small" style="margin-top:10px">Mit Handynummer oder E-Mail, ohne Passwort.</p></div>`;
 
 /* Login & Registrierung */
 const AUTH_LEAD = {
@@ -321,55 +337,79 @@ const AUTH_LEAD = {
   wait:'Für die Warteliste brauchst du ein Konto, damit wir dich benachrichtigen können.',
   swap:'Für die Tauschbörse brauchst du ein Konto.',
 };
-function startAuth(then, known=true){
-  S.auth={step:'phone', phone:'', known, then, reg:{first:'', last:'', mail:'', bday:'', remind:true, ads:false, privacy:false}};
+const KNOWN_PHONE='151 2345 6789', KNOWN_MAIL='alex@beispiel.de';
+const digits = s => String(s||'').replace(/\D/g,'');
+const okPhone = s => digits(s).length>=9;
+const okMail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s||'').trim());
+// register=true: direkt Registrierung. Sonst: Stammkunde, wenn Feld leer bleibt oder die Beispiel-Daten trifft.
+function startAuth(then, register=false){
+  S.auth={step:'id', via:'phone', phone:'', mail:'', register, known:false, then,
+    reg:{first:'', last:'', bday:'', remind:true, ads:false, privacy:false}};
   render(); $('screen').scrollTop=0;
 }
 function cancelAuth(){ S.auth=null; S.pendingWl=null; render(); }
-const regValid = () => { const r=S.auth.reg; return !!(r.first.trim() && r.last.trim() && r.privacy); };
-function regInput(k, v){ S.auth.reg[k]=v; const b=$('reg-btn'); if(b) b.disabled=!regValid(); }
-function submitReg(){ if(!regValid()) return; S.auth.step='welcome'; render(); $('screen').scrollTop=0; }
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-function renderAuth(){
+function authId(){
   const a=S.auth;
-  const cta = a.then==='book' ? 'Weiter zur Buchung' : a.then==='wait' ? 'Weiter zur Warteliste' : 'Los geht\'s';
-  const bar = `<div class="topbar"><button class="back" onclick="${a.step==='phone'?'cancelAuth()':"S.auth.step='phone';render()"}">${I.back} ${a.step==='phone'?'Abbrechen':'Zurück'}</button>${MARK1}</div>`;
-  if(a.step==='phone') return `<div class="login">${bar}
-    <h1>Anmelden oder registrieren</h1>
-    <p class="lead">${AUTH_LEAD[a.then]||'Mit deiner Handynummer, ohne Passwort.'}</p>
-    <div class="spacer"></div>
-    <label class="small" for="tel">Deine Handynummer</label>
-    <div class="field"><span>+49</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="151 2345 6789" value="${esc(a.phone)}" oninput="S.auth.phone=this.value"></div>
-    <p class="small" style="margin-top:10px">Schon mal bei uns gewesen? Nimm die Nummer, die du im Salon angegeben hast, dann findest du deine Termine direkt wieder. Neu hier? Dann legen wir dein Konto gleich an.</p>
-    <div style="flex:1"></div>
-    <div class="demo-box"><span class="small">Demo-Ablauf wählen</span>
-      <div class="seg" style="margin:8px 0 0"><button class="${a.known?'on':''}" onclick="S.auth.known=true;render()">Stammkunde</button><button class="${a.known?'':'on'}" onclick="S.auth.known=false;render()">Neukunde</button></div></div>
-    <div class="spacer"></div>
-    <button class="btn" onclick="S.auth.step='code';render()">Code per SMS senden</button>
-    <p class="center" style="margin-top:12px"><span class="tag">Klickdummy · keine echten Buchungen</span></p></div>`;
-  if(a.step==='code') return `<div class="login">${bar}
-    <h1>Code eingeben</h1><p class="lead">Wir haben dir einen 6-stelligen Code an +49 ${esc(a.phone)||'151 2345 6789'} geschickt.</p>
+  if(a.via==='phone' && !a.phone.trim()) a.phone=KNOWN_PHONE;
+  if(a.via==='mail' && !a.mail.trim()) a.mail=KNOWN_MAIL;
+  if(a.via==='phone' ? !okPhone(a.phone) : !okMail(a.mail)){ toast(a.via==='phone'?'Bitte eine gültige Handynummer eingeben':'Bitte eine gültige E-Mail eingeben'); return; }
+  a.known = !a.register && (a.via==='phone' ? digits(a.phone)===digits(KNOWN_PHONE) : a.mail.trim().toLowerCase()===KNOWN_MAIL);
+  a.step='code'; render();
+}
+const other = a => a.via==='phone' ? 'mail' : 'phone';
+const regValid = () => { const a=S.auth, r=a.reg; return !!(r.first.trim() && r.last.trim() && r.privacy && (other(a)==='mail'?okMail(a.mail):okPhone(a.phone))); };
+function regInput(k, v){ if(k==='phone'||k==='mail') S.auth[k]=v; else S.auth.reg[k]=v; const b=$('reg-btn'); if(b) b.disabled=!regValid(); }
+function submitReg(){ if(!regValid()) return; S.auth.step='code2'; render(); $('screen').scrollTop=0; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const target = (a, ch) => ch==='phone' ? '+49 '+esc(a.phone) : esc(a.mail.trim());
+
+function codeScreen(a, ch, title, lead){
+  return `<h1>${title}</h1><p class="lead">${lead} ${ch==='phone'?'per SMS an':'per E-Mail an'} <b style="font-weight:600">${target(a,ch)}</b> geschickt.</p>
     <div class="spacer"></div>
     <div class="code" id="code">${'<input maxlength="1" inputmode="numeric" autocomplete="one-time-code">'.repeat(6)}</div>
-    <p class="small" style="margin-top:14px">Demo: beliebige Ziffern eintippen.</p>
     <div style="flex:1"></div>
-    <button class="btn text" onclick="toast('Neuer Code verschickt')">Code erneut senden</button></div>`;
+    <button class="btn text" onclick="toast('Neuer Code verschickt')">Code erneut senden</button>`;
+}
+function renderAuth(){
+  const a=S.auth;
+  const cta = a.then==='book' ? 'Weiter zur Buchung' : a.then==='wait' ? 'Weiter zur Warteliste' : a.then==='swap' ? 'Weiter zur Tauschbörse' : 'Los geht\'s';
+  const backTo = {id:null, code:'id', register:'id', code2:'register'}[a.step];
+  const bar = `<div class="topbar"><button class="back" onclick="${backTo?`S.auth.step='${backTo}';render()`:'cancelAuth()'}">${I.back} ${backTo?'Zurück':'Abbrechen'}</button>${MARK1}</div>`;
+  if(a.step==='id') return `<div class="login">${bar}
+    <h1>${a.register?'Registrieren':'Anmelden oder registrieren'}</h1>
+    <p class="lead">${a.register?'Leg dein Kundenkonto an. Du brauchst eine Handynummer und eine E-Mail-Adresse, beides bestätigst du mit einem Code.':(AUTH_LEAD[a.then]||'Mit Handynummer oder E-Mail, ohne Passwort.')}</p>
+    <div class="spacer"></div>
+    <div class="seg"><button class="${a.via==='phone'?'on':''}" onclick="S.auth.via='phone';render()">Handynummer</button><button class="${a.via==='mail'?'on':''}" onclick="S.auth.via='mail';render()">E-Mail</button></div>
+    ${a.via==='phone'
+      ? `<label class="small" for="tel">Deine Handynummer</label>
+         <div class="field"><span>+49</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="${KNOWN_PHONE}" value="${esc(a.phone)}" oninput="S.auth.phone=this.value"></div>`
+      : `<label class="small" for="mail">Deine E-Mail-Adresse</label>
+         <input class="input" id="mail" type="email" inputmode="email" autocomplete="email" placeholder="${KNOWN_MAIL}" value="${esc(a.mail)}" oninput="S.auth.mail=this.value">`}
+    <p class="small" style="margin-top:10px">${a.register?'Wir schicken dir einen Code zur Bestätigung.':'Schon mal bei uns gewesen? Nimm die Nummer oder E-Mail, die du im Salon angegeben hast, dann findest du deine Termine direkt wieder. Neu hier? Dann legen wir dein Konto gleich an.'}</p>
+    <div style="flex:1"></div>
+    <div class="spacer"></div>
+    <button class="btn" onclick="authId()">Code ${a.via==='phone'?'per SMS':'per E-Mail'} senden</button></div>`;
+  if(a.step==='code') return `<div class="login">${bar}${codeScreen(a, a.via, 'Code eingeben', 'Wir haben dir einen 6-stelligen Code')}</div>`;
+  if(a.step==='code2') return `<div class="login">${bar}${codeScreen(a, other(a), other(a)==='mail'?'E-Mail bestätigen':'Handynummer bestätigen', 'Fast fertig. Wir haben dir einen zweiten Code')}</div>`;
   if(a.step==='found') return `<div class="login"><div class="hero center">
     <div class="check">${I.check}</div>
     <h1>Hallo ${KNOWN_USER.first}!</h1>
     <p class="lead">Wir haben dein Kundenkonto bei Locke &amp; Schnörres gefunden. Deine Termine siehst du ab jetzt in der App.</p>
     </div><button class="btn" onclick="finishAuth()">${cta}</button></div>`;
   if(a.step==='register'){
-    const r=a.reg;
+    const r=a.reg, o=other(a);
     const chk=(k,label,sub)=>`<button class="check-row" onclick="S.auth.reg.${k}=!S.auth.reg.${k};render()" aria-pressed="${r[k]}"><span class="box ${r[k]?'on':''}">${r[k]?'✓':''}</span><span><span class="t">${label}</span>${sub?`<span class="s">${sub}</span>`:''}</span></button>`;
     return `${bar}
     <h1>Willkommen!</h1>
-    <p class="lead">Wir kennen dich noch nicht. Mit ein paar Angaben legen wir dein Kundenkonto bei Locke &amp; Schnörres an.</p>
+    <p class="lead">${a.register?'':'Wir kennen dich noch nicht. '}Mit ein paar Angaben legen wir dein Kundenkonto bei Locke &amp; Schnörres an.</p>
     <div class="form">
       <label for="reg-first">Vorname *</label><input class="input" id="reg-first" autocomplete="given-name" value="${esc(r.first)}" oninput="regInput('first',this.value)">
       <label for="reg-last">Nachname *</label><input class="input" id="reg-last" autocomplete="family-name" value="${esc(r.last)}" oninput="regInput('last',this.value)">
-      <label for="reg-mail">E-Mail <span class="small">für Terminbestätigungen</span></label><input class="input" id="reg-mail" type="email" autocomplete="email" value="${esc(r.mail)}" oninput="regInput('mail',this.value)">
+      <label>${a.via==='phone'?'Handynummer':'E-Mail'}</label><div class="input verified">${target(a,a.via)}<span>✓ bestätigt</span></div>
+      ${o==='mail'
+        ? `<label for="reg-mail">E-Mail *</label><input class="input" id="reg-mail" type="email" inputmode="email" autocomplete="email" value="${esc(a.mail)}" oninput="regInput('mail',this.value)">`
+        : `<label for="reg-tel">Handynummer *</label><div class="field"><span>+49</span><input id="reg-tel" inputmode="tel" autocomplete="tel" value="${esc(a.phone)}" oninput="regInput('phone',this.value)"></div>`}
+      <span class="small">Bestätigst du im nächsten Schritt mit einem Code.</span>
       <label for="reg-bday">Geburtstag <span class="small">freiwillig</span></label><input class="input" id="reg-bday" type="date" value="${esc(r.bday)}" oninput="regInput('bday',this.value)">
     </div>
     <h3>Benachrichtigungen</h3>
@@ -378,13 +418,13 @@ function renderAuth(){
     <h3>Datenschutz</h3>
     ${chk('privacy','Ich habe die <u>Datenschutzerklärung</u> gelesen *','')}
     <div class="spacer"></div>
-    <button class="btn" id="reg-btn" ${regValid()?'':'disabled'} onclick="submitReg()">Konto anlegen</button>
+    <button class="btn" id="reg-btn" ${regValid()?'':'disabled'} onclick="submitReg()">Weiter</button>
     <p class="small center" style="margin-top:8px">* Pflichtangabe</p>`;
   }
   return `<div class="login"><div class="hero center">
     <div class="check">${I.check}</div>
     <h1>Willkommen, ${esc(a.reg.first.trim())}!</h1>
-    <p class="lead">Dein Kundenkonto bei Locke &amp; Schnörres ist angelegt. Chico und das Team sehen dich ab jetzt in ihrer Kundenliste.</p>
+    <p class="lead">Handynummer und E-Mail sind bestätigt, dein Kundenkonto bei Locke &amp; Schnörres ist angelegt.</p>
     </div><button class="btn" onclick="finishAuth()">${cta}</button></div>`;
 }
 function bindAuth(){
@@ -392,14 +432,18 @@ function bindAuth(){
   const ins=[...box.querySelectorAll('input')]; ins[0].focus();
   ins.forEach((el,k)=>{
     el.addEventListener('input',()=>{ el.value=el.value.replace(/\D/g,''); if(el.value&&k<5) ins[k+1].focus();
-      if(ins.every(i=>i.value)){ S.auth.step = S.auth.known ? 'found' : 'register'; setTimeout(()=>{ render(); $('screen').scrollTop=0; },250); } });
+      if(ins.every(i=>i.value)){
+        const a=S.auth;
+        a.step = a.step==='code2' ? 'welcome' : a.known ? 'found' : 'register';
+        setTimeout(()=>{ render(); $('screen').scrollTop=0; },250); } });
     el.addEventListener('keydown',e=>{ if(e.key==='Backspace'&&!el.value&&k>0) ins[k-1].focus(); });
   });
 }
 function finishAuth(){
   const a=S.auth;
   S.logged=true;
-  S.user = a.known ? {...KNOWN_USER, phone:a.phone} : {first:a.reg.first.trim(), last:a.reg.last.trim(), visits:0, phone:a.phone};
+  S.user = a.known ? {...KNOWN_USER, phone:KNOWN_PHONE, mail:KNOWN_MAIL}
+    : {first:a.reg.first.trim(), last:a.reg.last.trim(), visits:0, phone:a.phone.trim(), mail:a.mail.trim()};
   S.appts = a.known ? SEED_APPTS() : [];
   S.waitlist = a.known ? SEED_WL() : [];
   S.auth=null;
@@ -409,7 +453,7 @@ function finishAuth(){
   render(); $('screen').scrollTop=0;
   toast(a.known ? 'Angemeldet' : 'Konto angelegt');
 }
-function quickLogin(){ if(S.logged) return; S.auth={known:true, then:'home', phone:'', reg:{}}; finishAuth(); }
+function quickLogin(){ if(S.logged) return; S.auth={known:true, then:'home', phone:'', mail:'', reg:{}}; finishAuth(); }
 function logout(msg){
   S.logged=false; S.user=null; S.appts=[]; S.waitlist=[]; S.wlNew=null; S.pendingWl=null;
   resetBook(); S.tab='home'; closeSheet(); render(); $('screen').scrollTop=0; toast(msg||'Abgemeldet');
@@ -448,10 +492,9 @@ function renderGuestHome(){
   <h3>Nur in der App</h3>
   <div class="list">
     <button class="item" onclick="go('wait')"><div><div class="t">Warteliste</div><div class="s">Ausgebucht? Wir melden uns, sobald etwas frei wird.</div></div>${I.chev}</button>
-    <button class="item" onclick="go('swap')"><div><div class="t">Tauschbörse</div><div class="s">${S.market.length} Termine diese Woche abzugeben</div></div>${I.chev}</button>
+    <button class="item" onclick="go('swap')"><div><div class="t">Tauschbörse</div><div class="s">Termine abgeben, übernehmen oder tauschen.</div></div>${I.chev}</button>
   </div>
-  ${SALON}
-  <p class="center" style="margin-top:22px"><span class="tag">Klickdummy · keine echten Buchungen</span></p>`;
+  ${SALON}`;
 }
 function renderHome(){
   if(!S.logged) return renderGuestHome();
@@ -484,12 +527,14 @@ function renderBook(){
     <button class="person ${b.staff===p.n?'on':''}" style="${k===0?'grid-column:1/-1':''}" onclick="S.book.staff='${p.n}';S.book.step='time';render()"><div class="avatar">${p.i}</div><div class="t">${p.n}</div><div class="small">${p.r}</div></button>`).join('')}</div>`;
   if(b.step==='time'){
     const sl=slotsFor(b.day);
+    const cm=mkey(DAYS[b.day]), mi=MONTHS.indexOf(cm);
     return head('Wann passt es?','staff') + `<p class="lead">${b.svc[0]} · ${b.staff==='Egal'?'erste freie Person':'bei '+b.staff}</p><div class="spacer"></div>
-    <div class="days">${DAYS.map((d,k)=>`<button class="day ${k===b.day?'on':''} ${FULL.has(k)?'full':''}" onclick="S.book.day=${k};S.book.slot=null;render()"><div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="f">${FULL.has(k)?'voll':MON[d.getMonth()]}</div></button>`).join('')}</div>
+    <div class="month"><button aria-label="Vorheriger Monat" ${mi===0?'disabled':''} onclick="setMonth(-1)">‹</button><b>${MONL[cm%12]} ${Math.floor(cm/12)}</b><button aria-label="Nächster Monat" ${mi===MONTHS.length-1?'disabled':''} onclick="setMonth(1)">›</button></div>
+    <div class="days" id="days">${DAYS.map((d,k)=>[d,k]).filter(([d])=>mkey(d)===cm).map(([d,k])=>`<button class="day ${k===b.day?'on':''} ${FULL.has(k)?'full':''}" onclick="S.book.day=${k};S.book.slot=null;render()"><div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="f">${FULL.has(k)?'voll':MON[d.getMonth()]}</div></button>`).join('')}</div>
     <h3>${fmtDay(DAYS[b.day])}</h3>
     ${sl.length?`<div class="slots">${sl.map(t=>`<button class="slot ${b.slot===t?'on':''}" onclick="S.book.slot='${t}';render()">${t}</button>`).join('')}</div>
       <div class="spacer"></div><button class="btn" ${b.slot?'':'disabled'} onclick="bookNext()">Weiter</button>
-      ${S.logged?'':'<p class="small center" style="margin-top:8px">Im nächsten Schritt meldest du dich an oder registrierst dich, mit Handynummer und ohne Passwort.</p>'}`
+      ${S.logged?'':'<p class="small center" style="margin-top:8px">Im nächsten Schritt meldest du dich an oder registrierst dich, mit Handynummer oder E-Mail und ohne Passwort.</p>'}`
     :`<div class="empty"><p class="lead" style="font-weight:400">Leider ausgebucht.</p><p class="small" style="margin:6px 0 16px">Setz dich auf die Warteliste. Wird etwas frei, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten für dich reserviert.</p>
       <button class="btn" onclick="wlFromBooking()">Auf die Warteliste</button></div>`}
     <p class="small" style="margin-top:16px">Nichts Passendes dabei? <u style="cursor:pointer" onclick="wlFromBooking()">Wunschzeit auf die Warteliste setzen</u></p>`;
@@ -575,11 +620,19 @@ function saveWl(){ S.waitlist.push({...S.wlNew,id:Date.now()}); S.wlNew=null; re
 function removeWl(id){ S.waitlist=S.waitlist.filter(w=>w.id!==id); render(); toast('Wunsch entfernt'); }
 
 /* Tauschbörse */
+const SWAP_HOW = `<h3>So funktioniert's</h3>
+  <div class="list">
+    <div class="item"><div><div class="t">1 · Termin anbieten</div><div class="s">Du kannst nicht? Gib deinen Termin ab oder biete einen Tausch an</div></div></div>
+    <div class="item"><div><div class="t">2 · Jemand greift zu</div><div class="s">Andere Kunden übernehmen ihn oder schlagen einen Tausch vor</div></div></div>
+    <div class="item"><div><div class="t">3 · Automatisch umgebucht</div><div class="s">Der Kalender im Salon ist sofort aktuell, ohne Anruf</div></div></div>
+  </div>`;
 function renderSwap(){
   const mine=S.appts;
   S.market.sort((x,y)=>x.date-y.date||x.time.localeCompare(y.time));
-  return `<div class="topbar">${MARK1}</div><h1>Tauschbörse</h1>
-  <p class="lead">Termine übernehmen, abgeben oder tauschen – ohne im Salon anzurufen.</p><div class="spacer"></div>
+  const intro = `<div class="topbar">${MARK1}</div><h1>Tauschbörse</h1>
+  <p class="lead">Termine übernehmen, abgeben oder tauschen – ohne im Salon anzurufen.</p>`;
+  if(!S.logged) return intro + '<div class="spacer"></div>' + guestBox('Für die Tauschbörse brauchst du ein Konto. Dann siehst du die Angebote und kannst eigene Termine anbieten.', 'swap') + SWAP_HOW;
+  return intro + `<div class="spacer"></div>
   <div class="seg"><button class="${S.marketTab==='offers'?'on':''}" onclick="S.marketTab='offers';render()">Angebote</button><button class="${S.marketTab==='mine'?'on':''}" onclick="S.marketTab='mine';render()">Meine Termine</button></div>
   ${S.marketTab==='offers'?
     (S.market.length?S.market.map(m=>`<div class="card soft" style="margin-bottom:10px">
@@ -589,8 +642,9 @@ function renderSwap(){
       <div style="margin-top:12px"><button class="btn ${m.mode==='tauschen'?'ghost':''}" style="padding:11px" onclick="takeOffer(${m.id})">${m.mode==='tauschen'?'Tausch anbieten':'Termin übernehmen'}</button></div>
     </div>`).join('')+`<p class="small" style="margin-top:6px">Angebote sind anonym. Leistung und Dauer müssen zu deinem Wunsch passen – das prüft die App.</p>`
     :`<div class="empty"><p class="lead">Gerade keine Angebote.</p></div>`)
-  : (!S.logged?guestBox('Melde dich an, um deine eigenen Termine anzubieten oder zu tauschen.','swap'):mine.length?mine.map(a=>`<div style="margin-bottom:10px">${apptCard(a)}<div style="margin-top:-1px"><button class="btn ${a.market?'ghost':''}" style="border-radius:0 0 4px 4px;padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot zurückziehen':'In die Tauschbörse stellen'}</button></div></div>`).join('')
-    :`<div class="empty"><p class="lead">Du hast keine Termine.</p></div>`)}`;
+  : (mine.length?mine.map(a=>`<div style="margin-bottom:10px">${apptCard(a)}<div style="margin-top:-1px"><button class="btn ${a.market?'ghost':''}" style="border-radius:0 0 4px 4px;padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot zurückziehen':'In die Tauschbörse stellen'}</button></div></div>`).join('')
+    :`<div class="empty"><p class="lead">Du hast keine Termine.</p></div>`)}
+  ${SWAP_HOW}`;
 }
 function takeOffer(id){
   if(!S.logged){ startAuth('swap'); return; }
@@ -645,25 +699,25 @@ function renderMe(){
   const legal = `<h3>Rechtliches</h3>
   <div class="list"><button class="item"><div class="t">Datenschutz</div>${I.chev}</button><button class="item"><div class="t">Impressum</div>${I.chev}</button></div>`;
   const demo = `<div class="demo-only">
-    <h3>Demo (nur im Klickdummy)</h3>
+    <h3>Mitteilungen ausprobieren</h3>
     <div class="list">
-      <button class="item" onclick="go('home');setTimeout(triggerPush,400)"><div><div class="t">Push: Wartelisten-Termin frei</div><div class="s">Meldet dich als Stammkunde an, kommt dann oben rein</div></div>${I.chev}</button>
-      <button class="item" onclick="go('home');setTimeout(triggerSwapPush,400)"><div><div class="t">Push: Tauschanfrage erhalten</div><div class="s">Meldet dich als Stammkunde an, kommt dann oben rein</div></div>${I.chev}</button>
+      <button class="item" onclick="go('home');setTimeout(triggerPush,400)"><div><div class="t">Push: Wartelisten-Termin frei</div><div class="s">Erscheint oben als Mitteilung</div></div>${I.chev}</button>
+      <button class="item" onclick="go('home');setTimeout(triggerSwapPush,400)"><div><div class="t">Push: Tauschanfrage erhalten</div><div class="s">Erscheint oben als Mitteilung</div></div>${I.chev}</button>
     </div>
   </div>`;
   if(!S.logged) return `<div class="topbar">${MARK1}</div><h1>Dein Konto</h1>
   <p class="lead">Melde dich an, um deine Termine zu sehen, auf die Warteliste zu kommen und Termine zu tauschen.</p>
   <div class="spacer"></div>
   <div class="stack">
-    <button class="btn" onclick="startAuth('me',true)">Anmelden</button>
-    <button class="btn ghost" onclick="startAuth('me',false)">Neu hier? Registrieren</button>
+    <button class="btn" onclick="startAuth('me')">Anmelden</button>
+    <button class="btn ghost" onclick="startAuth('me',true)">Neu hier? Registrieren</button>
   </div>
-  <p class="small" style="margin-top:10px">Beides geht mit deiner Handynummer, ohne Passwort.</p>
+  <p class="small" style="margin-top:10px">Mit Handynummer oder E-Mail, ohne Passwort.</p>
   ${SALON}${legal}${demo}`;
   const u=S.user;
   const t=(k,l,s)=>`<div class="item"><div><div class="t">${l}</div><div class="s">${s}</div></div><button class="toggle ${S.notif[k]?'on':''}" onclick="S.notif.${k}=!S.notif.${k};render()" aria-label="${l}"></button></div>`;
   return `<div class="topbar">${MARK1}</div><h1>Profil</h1><div class="spacer"></div>
-  <div class="row" style="justify-content:flex-start;gap:14px"><div class="avatar" style="margin:0;background:var(--ink);color:#fff">${esc(u.first[0]||'?')}</div><div><div style="font-size:17px;font-weight:400">${esc(u.first)} ${esc(u.last)}</div><div class="small">+49 ${esc(u.phone)||'151 2345 6789'}</div></div></div>
+  <div class="row" style="justify-content:flex-start;gap:14px"><div class="avatar" style="margin:0;background:var(--ink);color:#fff">${esc(u.first[0]||'?')}</div><div><div style="font-size:17px;font-weight:400">${esc(u.first)} ${esc(u.last)}</div><div class="small">+49 ${esc(u.phone)}<br>${esc(u.mail)}</div></div></div>
   <h3>Benachrichtigungen</h3>
   <div class="list">${t('wl','Warteliste','Wenn ein Wunschtermin frei wird')}${t('swap','Tauschbörse','Neue Angebote und Tauschanfragen')}${t('remind','Erinnerungen','Am Tag vor deinem Termin')}</div>
   <h3>Konto</h3>
