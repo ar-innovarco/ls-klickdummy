@@ -142,6 +142,23 @@ h3{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter
 .code input{width:46px;height:56px;border:1px solid var(--ink);border-radius:var(--r);text-align:center;font-size:22px;font-weight:400;outline:0}
 .code input:focus{box-shadow:inset 0 0 0 1px var(--ink)}
 
+/* Registrierung */
+.link{text-decoration:underline;text-underline-offset:3px;font-weight:400}
+.form{display:grid;gap:4px;margin-top:18px}
+.form label{font-size:13px;font-weight:400;margin-top:12px}
+.form label .small{font-weight:300;margin-left:4px}
+.input{width:100%;border:0;border-bottom:1px solid var(--ink);border-radius:0;padding:10px 0;font-size:17px;font-weight:300;outline:0;background:none;-webkit-appearance:none;appearance:none;min-height:44px}
+.input:focus{box-shadow:inset 0 -1px 0 var(--ink)}
+.check-row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}
+.check-row .box{width:22px;height:22px;border:1px solid var(--ink);border-radius:3px;flex:none;display:grid;place-items:center;font-size:13px;margin-top:1px}
+.check-row .box.on{background:var(--ink);color:var(--paper)}
+.check-row .t{display:block;font-size:15px;font-weight:400}
+.check-row .s{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.demo-box{border:1px dashed #bdbdbd;border-radius:var(--r);padding:10px 12px}
+.team-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.team-strip .avatar{width:48px;height:48px;font-size:16px;margin-bottom:8px}
+.team-strip .t{font-size:14px;font-weight:400}
+
 /* Toggle */
 .toggle{width:46px;height:28px;border-radius:999px;background:#d6d6d6;position:relative;flex:none;transition:background .2s}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
@@ -199,11 +216,12 @@ h3{font-family:Barlow,sans-serif;font-weight:500;text-transform:uppercase;letter
   <aside class="notes">
     <h2>Klickdummy</h2>
     <p>Kunden-App für Locke &amp; Schnörres. Buchen läuft über die Phorest-API, Warteliste und Tauschbörse sind Zusatzfunktionen der App.</p>
+    <p>Start ohne Login wie die Phorest-Buchungsseite. Anmelden oder registrieren erst beim Buchen, für die Warteliste oder die Tauschbörse.</p>
     <p class="small">Alle Termine, Kunden und Verfügbarkeiten sind ausgedacht. Leistungen, Preise und Team stammen von der öffentlichen Buchungsseite.</p>
     <h2 style="margin-top:22px">Demo</h2>
     <button class="demo" onclick="triggerPush()">▸ Push: Wartelisten-Termin frei</button>
     <button class="demo" onclick="triggerSwapPush()">▸ Push: Tauschanfrage erhalten</button>
-    <button class="demo" onclick="resetDemo()">↺ Von vorn (Login)</button>
+    <button class="demo" onclick="resetDemo()">↺ Von vorn (als Gast)</button>
   </aside>
 </div>
 
@@ -243,12 +261,17 @@ function slotsFor(i){
 const fmtDay = d => `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
 
 /* ---------- Zustand ---------- */
+// Gaststart: ohne Login sieht man Leistungen, Team und freie Zeiten (wie die Phorest-Buchungsseite).
+// Angemeldet wird erst beim Buchen bzw. für Warteliste und Tauschbörse.
+const KNOWN_USER = {first:'Alex', last:'Beispiel', visits:14};
+const SEED_APPTS = () => [{id:1, svc:'Haarschnitt', staff:'Chico', date:DAYS[4], time:'10:30', price:48.5, dur:45, market:null}];
+const SEED_WL = () => [{id:1, svc:'Haare & Bart', staff:'Chico', days:['Fr','Sa'], times:['Vormittag'], until:'31. Dez'}];
 const S = {
-  logged:false, loginStep:'phone', phone:'', tab:'home',
+  logged:false, user:null, auth:null, pendingWl:null, tab:'home',
   book:{step:'service', open:0, svc:null, staff:null, day:0, slot:null},
   wlNew:null,
-  appts:[{id:1, svc:'Haarschnitt', staff:'Chico', date:DAYS[4], time:'10:30', price:48.5, dur:45, market:null}],
-  waitlist:[{id:1, svc:'Haare & Bart', staff:'Chico', days:['Fr','Sa'], times:['Vormittag'], until:'31. Dez'}],
+  appts:[],
+  waitlist:[],
   market:[
     {id:11, svc:'Haarschnitt', staff:'Chico', date:DAYS[2], time:'11:00', mode:'abgeben', want:''},
     {id:12, svc:'Schnitt & Föhnen', staff:'Elke', date:DAYS[3], time:'15:30', mode:'tauschen', want:'sucht: Di oder Mi abends'},
@@ -278,51 +301,118 @@ const MARK1 = `<div class="mark mark-sm">Locke <span class="amp">&amp;</span> Sc
 const $ = id => document.getElementById(id);
 function render(){
   const sc=$('screen');
-  if(!S.logged){ $('tabbar').style.display='none'; sc.innerHTML=renderLogin(); bindCode(); return; }
+  if(S.auth){ $('tabbar').style.display='none'; sc.innerHTML=renderAuth(); bindAuth(); return; }
   $('tabbar').style.display='';
   sc.innerHTML = ({home:renderHome, book:renderBook, wait:renderWait, swap:renderSwap, me:renderMe})[S.tab]();
   renderTabs();
 }
 function go(tab){ S.tab=tab; if(tab==='book' && S.book.step==='done') resetBook(); render(); $('screen').scrollTop=0; }
 function renderTabs(){
-  const tabs=[['home','Start',I.home],['book','Buchen',I.book],['wait','Warteliste',I.wait],['swap','Börse',I.swap],['me','Profil',I.me]];
+  const tabs=[['home','Start',I.home],['book','Buchen',I.book],['wait','Warteliste',I.wait],['swap','Börse',I.swap],['me',S.logged?'Profil':'Anmelden',I.me]];
   $('tabbar').innerHTML = tabs.map(([k,l,ic])=>`<button class="tab ${S.tab===k?'on':''}" onclick="go('${k}')">${ic}${l}${k==='swap'&&S.market.length?'<span class="dot"></span>':''}</button>`).join('');
 }
+const guestBox = (text, then) => `<div class="empty"><p class="lead">${text}</p><div class="spacer"></div>
+  <button class="btn" onclick="startAuth('${then}')">Anmelden oder registrieren</button>
+  <p class="small" style="margin-top:10px">Mit deiner Handynummer, ohne Passwort.</p></div>`;
 
-/* Login */
-function renderLogin(){
-  if(S.loginStep==='phone') return `<div class="login">
-    <div class="hero">${MARK('mark-xl')}<div class="spacer"></div><p class="lead">Termine buchen, auf die Warteliste setzen und Termine tauschen.</p></div>
-    <div class="stack">
-      <label class="small">Deine Handynummer – die gleiche, die du bei uns im Salon angegeben hast.</label>
-      <div class="field"><span>+49</span><input id="tel" inputmode="tel" placeholder="151 2345 6789" value="${S.phone}" oninput="S.phone=this.value"></div>
-      <div class="spacer"></div>
-      <button class="btn" onclick="S.loginStep='code';render()">Code per SMS senden</button>
-      <p class="small center">Kein Passwort nötig. Wir verbinden die App mit deinem Kundenkonto bei Locke &amp; Schnörres.</p>
-      <p class="center"><span class="tag">Klickdummy · keine echten Buchungen · Eingaben werden nicht gespeichert</span></p>
-    </div></div>`;
-  if(S.loginStep==='code') return `<div class="login">
-    <div class="topbar"><button class="back" onclick="S.loginStep='phone';render()">${I.back} Zurück</button></div>
-    <h1>Code eingeben</h1><p class="lead">Wir haben dir einen 6-stelligen Code an +49 ${S.phone||'151 2345 6789'} geschickt.</p>
+/* Login & Registrierung */
+const AUTH_LEAD = {
+  book:'Fast geschafft. Melde dich an, damit wir den Termin für dich buchen können.',
+  wait:'Für die Warteliste brauchst du ein Konto, damit wir dich benachrichtigen können.',
+  swap:'Für die Tauschbörse brauchst du ein Konto.',
+};
+function startAuth(then, known=true){
+  S.auth={step:'phone', phone:'', known, then, reg:{first:'', last:'', mail:'', bday:'', remind:true, ads:false, privacy:false}};
+  render(); $('screen').scrollTop=0;
+}
+function cancelAuth(){ S.auth=null; S.pendingWl=null; render(); }
+const regValid = () => { const r=S.auth.reg; return !!(r.first.trim() && r.last.trim() && r.privacy); };
+function regInput(k, v){ S.auth.reg[k]=v; const b=$('reg-btn'); if(b) b.disabled=!regValid(); }
+function submitReg(){ if(!regValid()) return; S.auth.step='welcome'; render(); $('screen').scrollTop=0; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderAuth(){
+  const a=S.auth;
+  const cta = a.then==='book' ? 'Weiter zur Buchung' : a.then==='wait' ? 'Weiter zur Warteliste' : 'Los geht\'s';
+  const bar = `<div class="topbar"><button class="back" onclick="${a.step==='phone'?'cancelAuth()':"S.auth.step='phone';render()"}">${I.back} ${a.step==='phone'?'Abbrechen':'Zurück'}</button>${MARK1}</div>`;
+  if(a.step==='phone') return `<div class="login">${bar}
+    <h1>Anmelden oder registrieren</h1>
+    <p class="lead">${AUTH_LEAD[a.then]||'Mit deiner Handynummer, ohne Passwort.'}</p>
     <div class="spacer"></div>
-    <div class="code" id="code">${'<input maxlength="1" inputmode="numeric">'.repeat(6)}</div>
+    <label class="small" for="tel">Deine Handynummer</label>
+    <div class="field"><span>+49</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="151 2345 6789" value="${esc(a.phone)}" oninput="S.auth.phone=this.value"></div>
+    <p class="small" style="margin-top:10px">Schon mal bei uns gewesen? Nimm die Nummer, die du im Salon angegeben hast, dann findest du deine Termine direkt wieder. Neu hier? Dann legen wir dein Konto gleich an.</p>
+    <div style="flex:1"></div>
+    <div class="demo-box"><span class="small">Demo-Ablauf wählen</span>
+      <div class="seg" style="margin:8px 0 0"><button class="${a.known?'on':''}" onclick="S.auth.known=true;render()">Stammkunde</button><button class="${a.known?'':'on'}" onclick="S.auth.known=false;render()">Neukunde</button></div></div>
     <div class="spacer"></div>
-    <p class="small">Demo: beliebige Ziffern eintippen.</p>
+    <button class="btn" onclick="S.auth.step='code';render()">Code per SMS senden</button>
+    <p class="center" style="margin-top:12px"><span class="tag">Klickdummy · keine echten Buchungen</span></p></div>`;
+  if(a.step==='code') return `<div class="login">${bar}
+    <h1>Code eingeben</h1><p class="lead">Wir haben dir einen 6-stelligen Code an +49 ${esc(a.phone)||'151 2345 6789'} geschickt.</p>
+    <div class="spacer"></div>
+    <div class="code" id="code">${'<input maxlength="1" inputmode="numeric" autocomplete="one-time-code">'.repeat(6)}</div>
+    <p class="small" style="margin-top:14px">Demo: beliebige Ziffern eintippen.</p>
     <div style="flex:1"></div>
     <button class="btn text" onclick="toast('Neuer Code verschickt')">Code erneut senden</button></div>`;
+  if(a.step==='found') return `<div class="login"><div class="hero center">
+    <div class="check">${I.check}</div>
+    <h1>Hallo ${KNOWN_USER.first}!</h1>
+    <p class="lead">Wir haben dein Kundenkonto bei Locke &amp; Schnörres gefunden. Deine Termine siehst du ab jetzt in der App.</p>
+    </div><button class="btn" onclick="finishAuth()">${cta}</button></div>`;
+  if(a.step==='register'){
+    const r=a.reg;
+    const chk=(k,label,sub)=>`<button class="check-row" onclick="S.auth.reg.${k}=!S.auth.reg.${k};render()" aria-pressed="${r[k]}"><span class="box ${r[k]?'on':''}">${r[k]?'✓':''}</span><span><span class="t">${label}</span>${sub?`<span class="s">${sub}</span>`:''}</span></button>`;
+    return `${bar}
+    <h1>Willkommen!</h1>
+    <p class="lead">Wir kennen dich noch nicht. Mit ein paar Angaben legen wir dein Kundenkonto bei Locke &amp; Schnörres an.</p>
+    <div class="form">
+      <label for="reg-first">Vorname *</label><input class="input" id="reg-first" autocomplete="given-name" value="${esc(r.first)}" oninput="regInput('first',this.value)">
+      <label for="reg-last">Nachname *</label><input class="input" id="reg-last" autocomplete="family-name" value="${esc(r.last)}" oninput="regInput('last',this.value)">
+      <label for="reg-mail">E-Mail <span class="small">für Terminbestätigungen</span></label><input class="input" id="reg-mail" type="email" autocomplete="email" value="${esc(r.mail)}" oninput="regInput('mail',this.value)">
+      <label for="reg-bday">Geburtstag <span class="small">freiwillig</span></label><input class="input" id="reg-bday" type="date" value="${esc(r.bday)}" oninput="regInput('bday',this.value)">
+    </div>
+    <h3>Benachrichtigungen</h3>
+    ${chk('remind','Terminerinnerung per SMS','Am Tag vor deinem Termin')}
+    ${chk('ads','Angebote und Neuigkeiten','Freiwillig, jederzeit abbestellbar')}
+    <h3>Datenschutz</h3>
+    ${chk('privacy','Ich habe die <u>Datenschutzerklärung</u> gelesen *','')}
+    <div class="spacer"></div>
+    <button class="btn" id="reg-btn" ${regValid()?'':'disabled'} onclick="submitReg()">Konto anlegen</button>
+    <p class="small center" style="margin-top:8px">* Pflichtangabe</p>`;
+  }
   return `<div class="login"><div class="hero center">
     <div class="check">${I.check}</div>
-    <h1>Hallo Alex!</h1>
-    <p class="lead">Wir haben dein Kundenkonto gefunden. Deine Termine bei uns siehst du ab jetzt in der App.</p>
-    </div><button class="btn" onclick="S.logged=true;render()">Los geht's</button></div>`;
+    <h1>Willkommen, ${esc(a.reg.first.trim())}!</h1>
+    <p class="lead">Dein Kundenkonto bei Locke &amp; Schnörres ist angelegt. Chico und das Team sehen dich ab jetzt in ihrer Kundenliste.</p>
+    </div><button class="btn" onclick="finishAuth()">${cta}</button></div>`;
 }
-function bindCode(){
+function bindAuth(){
   const box=$('code'); if(!box) return;
   const ins=[...box.querySelectorAll('input')]; ins[0].focus();
   ins.forEach((el,k)=>{
-    el.addEventListener('input',()=>{ el.value=el.value.replace(/\D/g,''); if(el.value&&k<5) ins[k+1].focus(); if(ins.every(i=>i.value)){ S.loginStep='found'; setTimeout(render,250);} });
+    el.addEventListener('input',()=>{ el.value=el.value.replace(/\D/g,''); if(el.value&&k<5) ins[k+1].focus();
+      if(ins.every(i=>i.value)){ S.auth.step = S.auth.known ? 'found' : 'register'; setTimeout(()=>{ render(); $('screen').scrollTop=0; },250); } });
     el.addEventListener('keydown',e=>{ if(e.key==='Backspace'&&!el.value&&k>0) ins[k-1].focus(); });
   });
+}
+function finishAuth(){
+  const a=S.auth;
+  S.logged=true;
+  S.user = a.known ? {...KNOWN_USER, phone:a.phone} : {first:a.reg.first.trim(), last:a.reg.last.trim(), visits:0, phone:a.phone};
+  S.appts = a.known ? SEED_APPTS() : [];
+  S.waitlist = a.known ? SEED_WL() : [];
+  S.auth=null;
+  if(a.then==='book'){ S.tab='book'; if(S.book.slot) S.book.step='confirm'; }
+  else if(a.then==='wait'){ S.tab='wait'; if(S.pendingWl){ S.wlNew=S.pendingWl; S.pendingWl=null; } }
+  else S.tab = a.then || 'home';
+  render(); $('screen').scrollTop=0;
+  toast(a.known ? 'Angemeldet' : 'Konto angelegt');
+}
+function quickLogin(){ if(S.logged) return; S.auth={known:true, then:'home', phone:'', reg:{}}; finishAuth(); }
+function logout(msg){
+  S.logged=false; S.user=null; S.appts=[]; S.waitlist=[]; S.wlNew=null; S.pendingWl=null;
+  resetBook(); S.tab='home'; closeSheet(); render(); $('screen').scrollTop=0; toast(msg||'Abgemeldet');
 }
 
 /* Start */
@@ -337,24 +427,47 @@ function apptCard(a, big){
       <button class="btn ghost" style="padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot ansehen':'Tauschen'}</button></div>`:''}
   </div>`;
 }
-function renderHome(){
-  const next=S.appts[0];
-  return `<div class="topbar">${MARK()}<span class="small">Sülz</span></div>
-  <h1>Hallo, Alex</h1>
-  <p class="lead">Schön, dass du da bist.</p>
-  <div class="spacer"></div>
-  ${next?apptCard(next,true):`<div class="empty"><p class="lead">Du hast gerade keinen Termin.</p></div>`}
-  ${S.appts.slice(1).map(a=>'<div style="margin-top:12px">'+apptCard(a)+'</div>').join('')}
-  <div style="margin-top:14px"><button class="btn" onclick="go('book')">Neuen Termin buchen</button></div>
-  <h3>Warteliste</h3>
-  <button class="item" onclick="go('wait')"><div><div class="t">${S.waitlist.length} ${S.waitlist.length===1?'Wunsch':'Wünsche'} aktiv</div><div class="s">Wir melden uns, sobald etwas frei wird.</div></div>${I.chev}</button>
-  <h3>Tauschbörse</h3>
-  <button class="item" onclick="go('swap')"><div><div class="t">${S.market.length} Termine diese Woche abzugeben</div><div class="s">z. B. ${S.market[0]?fmtDay(S.market[0].date)+', '+S.market[0].time+' bei '+S.market[0].staff:''}</div></div>${I.chev}</button>
-  <h3>Salon</h3>
+const SALON = `<h3>Salon</h3>
   <div class="list">
     <div class="kv"><span>Adresse</span><span>Sülzburgstr. 129, 50937 Köln</span></div>
     <div class="kv"><span>Telefon</span><span>0221 34669614</span></div>
   </div>`;
+function bookCat(name){ resetBook(); S.book.open=CATS.findIndex(c=>c.n===name); go('book'); }
+function renderGuestHome(){
+  const top=[['Herren Haarschnitt',38.5],['Damen Haarschnitt',51.5],['Haare & Bart',58.5],['Bart',28.5],['Kinder Haarschnitt',29.5]];
+  return `<div class="topbar"><span class="small">Köln-Sülz</span><button class="small link" onclick="startAuth('home')">Anmelden</button></div>
+  <div class="spacer"></div>
+  ${MARK('mark-xl')}
+  <p class="lead" style="margin-top:14px">Termin buchen in einer Minute. Ohne Anrufen, ohne Passwort.</p>
+  <div style="margin-top:18px"><button class="btn" onclick="go('book')">Termin buchen</button></div>
+  <h3>Leistungen</h3>
+  <div class="list">${top.map(([n,p])=>`<button class="item" onclick="bookCat('${n}')"><div class="t">${n}</div><span class="price">ab ${eur(p)}</span></button>`).join('')}
+    <button class="item" onclick="go('book')"><div class="t">Alle Leistungen</div>${I.chev}</button></div>
+  <h3>Team</h3>
+  <div class="team-strip">${TEAM.slice(1).map(p=>`<div><div class="avatar">${p.n[0]}</div><div class="t">${p.n}</div><div class="small">${p.r}</div></div>`).join('')}</div>
+  <h3>Nur in der App</h3>
+  <div class="list">
+    <button class="item" onclick="go('wait')"><div><div class="t">Warteliste</div><div class="s">Ausgebucht? Wir melden uns, sobald etwas frei wird.</div></div>${I.chev}</button>
+    <button class="item" onclick="go('swap')"><div><div class="t">Tauschbörse</div><div class="s">${S.market.length} Termine diese Woche abzugeben</div></div>${I.chev}</button>
+  </div>
+  ${SALON}
+  <p class="center" style="margin-top:22px"><span class="tag">Klickdummy · keine echten Buchungen</span></p>`;
+}
+function renderHome(){
+  if(!S.logged) return renderGuestHome();
+  const next=S.appts[0];
+  return `<div class="topbar">${MARK()}<span class="small">Sülz</span></div>
+  <h1>Hallo, ${esc(S.user.first)}</h1>
+  <p class="lead">${S.user.visits?'Schön, dass du da bist.':'Schön, dass du neu dabei bist.'}</p>
+  <div class="spacer"></div>
+  ${next?apptCard(next,true):`<div class="empty"><p class="lead">Du hast gerade keinen Termin.</p></div>`}
+  ${S.appts.slice(1).map(a=>'<div style="margin-top:12px">'+apptCard(a)+'</div>').join('')}
+  <div style="margin-top:14px"><button class="btn" onclick="go('book')">${next?'Neuen Termin buchen':'Termin buchen'}</button></div>
+  <h3>Warteliste</h3>
+  <button class="item" onclick="go('wait')"><div><div class="t">${S.waitlist.length?`${S.waitlist.length} ${S.waitlist.length===1?'Wunsch':'Wünsche'} aktiv`:'Noch keine Wünsche'}</div><div class="s">${S.waitlist.length?'Wir melden uns, sobald etwas frei wird.':'Ausgebucht? Trag dich ein, wir melden uns.'}</div></div>${I.chev}</button>
+  <h3>Tauschbörse</h3>
+  <button class="item" onclick="go('swap')"><div><div class="t">${S.market.length} Termine diese Woche abzugeben</div><div class="s">z. B. ${S.market[0]?fmtDay(S.market[0].date)+', '+S.market[0].time+' bei '+S.market[0].staff:''}</div></div>${I.chev}</button>
+  ${SALON}`;
 }
 
 /* Buchen */
@@ -375,14 +488,17 @@ function renderBook(){
     <div class="days">${DAYS.map((d,k)=>`<button class="day ${k===b.day?'on':''} ${FULL.has(k)?'full':''}" onclick="S.book.day=${k};S.book.slot=null;render()"><div class="w">${WD[d.getDay()]}</div><div class="d">${d.getDate()}</div><div class="f">${FULL.has(k)?'voll':MON[d.getMonth()]}</div></button>`).join('')}</div>
     <h3>${fmtDay(DAYS[b.day])}</h3>
     ${sl.length?`<div class="slots">${sl.map(t=>`<button class="slot ${b.slot===t?'on':''}" onclick="S.book.slot='${t}';render()">${t}</button>`).join('')}</div>
-      <div class="spacer"></div><button class="btn" ${b.slot?'':'disabled'} onclick="S.book.step='confirm';render()">Weiter</button>`
+      <div class="spacer"></div><button class="btn" ${b.slot?'':'disabled'} onclick="bookNext()">Weiter</button>
+      ${S.logged?'':'<p class="small center" style="margin-top:8px">Im nächsten Schritt meldest du dich an oder registrierst dich, mit Handynummer und ohne Passwort.</p>'}`
     :`<div class="empty"><p class="lead" style="font-weight:400">Leider ausgebucht.</p><p class="small" style="margin:6px 0 16px">Setz dich auf die Warteliste. Wird etwas frei, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten für dich reserviert.</p>
       <button class="btn" onclick="wlFromBooking()">Auf die Warteliste</button></div>`}
     <p class="small" style="margin-top:16px">Nichts Passendes dabei? <u style="cursor:pointer" onclick="wlFromBooking()">Wunschzeit auf die Warteliste setzen</u></p>`;
   }
   if(b.step==='confirm') return head('Alles richtig?','time') + `<div class="spacer"></div>
     <div class="card"><div class="big-date">${fmtDay(DAYS[b.day])}</div><div style="font-size:18px;margin-top:2px">${b.slot} Uhr</div></div>
+    <p class="small" style="margin-top:8px">✓ Gerade geprüft: Der Termin ist noch frei.</p>
     <div class="list" style="margin-top:14px">
+      <div class="kv"><span>Für</span><span>${S.user?esc(S.user.first+' '+S.user.last):''}</span></div>
       <div class="kv"><span>Leistung</span><span>${b.svc[0]}</span></div>
       <div class="kv"><span>Bei</span><span>${b.staff==='Egal'?'Chico':b.staff}</span></div>
       <div class="kv"><span>Dauer</span><span>${b.svc[2]} Min</span></div>
@@ -403,18 +519,31 @@ function confirmBooking(){
   S.appts.sort((x,y)=>x.date-y.date || x.time.localeCompare(y.time));
   b.step='done'; render();
 }
+function bookNext(){
+  if(!S.logged){ startAuth('book'); return; }
+  S.book.step='confirm'; render(); $('screen').scrollTop=0;
+}
 function wlFromBooking(){
   const b=S.book; const d=DAYS[b.day];
-  S.wlNew={svc:b.svc?b.svc[0]:'Haarschnitt', staff:b.staff||'Egal', days:[WD[d.getDay()]], times:[], until:'31. Dez'};
-  S.tab='wait'; render(); $('screen').scrollTop=0;
+  const w={svc:b.svc?b.svc[0]:'Haarschnitt', staff:b.staff||'Egal', days:[WD[d.getDay()]], times:[], until:'31. Dez'};
+  if(!S.logged){ S.pendingWl=w; startAuth('wait'); return; }
+  S.wlNew=w; S.tab='wait'; render(); $('screen').scrollTop=0;
 }
 
 /* Warteliste */
 const ALL_DAYS=['Di','Mi','Do','Fr','Sa'], ALL_TIMES=['Vormittag','Mittag','Nachmittag','Abend'];
+const WL_HOW = `<h3>So funktioniert's</h3>
+  <div class="list">
+    <div class="item"><div><div class="t">1 · Wunsch anlegen</div><div class="s">Leistung, Person, Tage und Uhrzeit</div></div></div>
+    <div class="item"><div><div class="t">2 · Nachricht bekommen</div><div class="s">Sobald ein passender Termin frei wird</div></div></div>
+    <div class="item"><div><div class="t">3 · Innerhalb von 15 Minuten zusagen</div><div class="s">Sonst geht er an den Nächsten auf der Liste</div></div></div>
+  </div>`;
 function renderWait(){
   if(S.wlNew) return renderWlForm();
-  return `<div class="topbar">${MARK1}</div><h1>Warteliste</h1>
-  <p class="lead">Du sagst uns, wann es dir passt. Sagt jemand ab, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten nur für dich reserviert.</p>
+  const intro = `<div class="topbar">${MARK1}</div><h1>Warteliste</h1>
+  <p class="lead">Du sagst uns, wann es dir passt. Sagt jemand ab, bekommst du sofort eine Nachricht und der Termin ist 15 Minuten nur für dich reserviert.</p>`;
+  if(!S.logged) return intro + '<div class="spacer"></div>' + guestBox('Für die Warteliste brauchst du ein Konto, damit wir dich benachrichtigen können.', 'wait') + WL_HOW;
+  return intro + `
   <h3>Deine Wünsche</h3>
   ${S.waitlist.length?S.waitlist.map(w=>`<div class="card soft" style="margin-bottom:10px">
     <div class="row"><div><div style="font-size:16px;font-weight:400">${w.svc}</div><div class="small">${w.staff==='Egal'?'Egal bei wem':'bei '+w.staff}</div></div><span class="tag fill">Aktiv</span></div>
@@ -423,12 +552,7 @@ function renderWait(){
   </div>`).join(''):`<div class="empty"><p class="lead">Noch keine Wünsche.</p></div>`}
   <div class="spacer"></div>
   <button class="btn" onclick="S.wlNew={svc:'Haarschnitt',staff:'Egal',days:[],times:[],until:'31. Dez'};render()">Neuen Wunsch anlegen</button>
-  <h3>So funktioniert's</h3>
-  <div class="list">
-    <div class="item"><div><div class="t">1 · Wunsch anlegen</div><div class="s">Leistung, Person, Tage und Uhrzeit</div></div></div>
-    <div class="item"><div><div class="t">2 · Nachricht bekommen</div><div class="s">Sobald ein passender Termin frei wird</div></div></div>
-    <div class="item"><div><div class="t">3 · Innerhalb von 15 Minuten zusagen</div><div class="s">Sonst geht er an den Nächsten auf der Liste</div></div></div>
-  </div>`;
+  ${WL_HOW}`;
 }
 function renderWlForm(){
   const w=S.wlNew;
@@ -465,10 +589,11 @@ function renderSwap(){
       <div style="margin-top:12px"><button class="btn ${m.mode==='tauschen'?'ghost':''}" style="padding:11px" onclick="takeOffer(${m.id})">${m.mode==='tauschen'?'Tausch anbieten':'Termin übernehmen'}</button></div>
     </div>`).join('')+`<p class="small" style="margin-top:6px">Angebote sind anonym. Leistung und Dauer müssen zu deinem Wunsch passen – das prüft die App.</p>`
     :`<div class="empty"><p class="lead">Gerade keine Angebote.</p></div>`)
-  : (mine.length?mine.map(a=>`<div style="margin-bottom:10px">${apptCard(a)}<div style="margin-top:-1px"><button class="btn ${a.market?'ghost':''}" style="border-radius:0 0 4px 4px;padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot zurückziehen':'In die Tauschbörse stellen'}</button></div></div>`).join('')
+  : (!S.logged?guestBox('Melde dich an, um deine eigenen Termine anzubieten oder zu tauschen.','swap'):mine.length?mine.map(a=>`<div style="margin-bottom:10px">${apptCard(a)}<div style="margin-top:-1px"><button class="btn ${a.market?'ghost':''}" style="border-radius:0 0 4px 4px;padding:11px" onclick="offerAppt(${a.id})">${a.market?'Angebot zurückziehen':'In die Tauschbörse stellen'}</button></div></div>`).join('')
     :`<div class="empty"><p class="lead">Du hast keine Termine.</p></div>`)}`;
 }
 function takeOffer(id){
+  if(!S.logged){ startAuth('swap'); return; }
   const m=S.market.find(x=>x.id===id);
   if(m.mode==='tauschen'){
     const mine=S.appts.filter(a=>!a.market);
@@ -517,32 +642,52 @@ function cancelAppt(id){ S.appts=S.appts.filter(x=>x.id!==id); closeSheet(); ren
 
 /* Profil */
 function renderMe(){
+  const legal = `<h3>Rechtliches</h3>
+  <div class="list"><button class="item"><div class="t">Datenschutz</div>${I.chev}</button><button class="item"><div class="t">Impressum</div>${I.chev}</button></div>`;
+  const demo = `<div class="demo-only">
+    <h3>Demo (nur im Klickdummy)</h3>
+    <div class="list">
+      <button class="item" onclick="go('home');setTimeout(triggerPush,400)"><div><div class="t">Push: Wartelisten-Termin frei</div><div class="s">Meldet dich als Stammkunde an, kommt dann oben rein</div></div>${I.chev}</button>
+      <button class="item" onclick="go('home');setTimeout(triggerSwapPush,400)"><div><div class="t">Push: Tauschanfrage erhalten</div><div class="s">Meldet dich als Stammkunde an, kommt dann oben rein</div></div>${I.chev}</button>
+    </div>
+  </div>`;
+  if(!S.logged) return `<div class="topbar">${MARK1}</div><h1>Dein Konto</h1>
+  <p class="lead">Melde dich an, um deine Termine zu sehen, auf die Warteliste zu kommen und Termine zu tauschen.</p>
+  <div class="spacer"></div>
+  <div class="stack">
+    <button class="btn" onclick="startAuth('me',true)">Anmelden</button>
+    <button class="btn ghost" onclick="startAuth('me',false)">Neu hier? Registrieren</button>
+  </div>
+  <p class="small" style="margin-top:10px">Beides geht mit deiner Handynummer, ohne Passwort.</p>
+  ${SALON}${legal}${demo}`;
+  const u=S.user;
   const t=(k,l,s)=>`<div class="item"><div><div class="t">${l}</div><div class="s">${s}</div></div><button class="toggle ${S.notif[k]?'on':''}" onclick="S.notif.${k}=!S.notif.${k};render()" aria-label="${l}"></button></div>`;
   return `<div class="topbar">${MARK1}</div><h1>Profil</h1><div class="spacer"></div>
-  <div class="row" style="justify-content:flex-start;gap:14px"><div class="avatar" style="margin:0;background:var(--ink);color:#fff">A</div><div><div style="font-size:17px;font-weight:400">Alex Beispiel</div><div class="small">+49 ${S.phone||'151 2345 6789'}</div></div></div>
+  <div class="row" style="justify-content:flex-start;gap:14px"><div class="avatar" style="margin:0;background:var(--ink);color:#fff">${esc(u.first[0]||'?')}</div><div><div style="font-size:17px;font-weight:400">${esc(u.first)} ${esc(u.last)}</div><div class="small">+49 ${esc(u.phone)||'151 2345 6789'}</div></div></div>
   <h3>Benachrichtigungen</h3>
   <div class="list">${t('wl','Warteliste','Wenn ein Wunschtermin frei wird')}${t('swap','Tauschbörse','Neue Angebote und Tauschanfragen')}${t('remind','Erinnerungen','Am Tag vor deinem Termin')}</div>
   <h3>Konto</h3>
   <div class="list">
-    <div class="kv"><span>Kundenkonto</span><span>verbunden ✓</span></div>
-    <div class="kv"><span>Bisherige Termine</span><span>14</span></div>
+    <div class="kv"><span>Kundenkonto</span><span>${u.visits?'verbunden ✓':'neu angelegt ✓'}</span></div>
+    <div class="kv"><span>Bisherige Termine</span><span>${u.visits}</span></div>
+    <button class="item" onclick="askDelete()"><div><div class="t">Konto löschen</div><div class="s">Löscht dein App-Konto und deine Wünsche</div></div>${I.chev}</button>
   </div>
-  <h3>Rechtliches</h3>
-  <div class="list"><button class="item"><div class="t">Datenschutz</div>${I.chev}</button><button class="item"><div class="t">Impressum</div>${I.chev}</button></div>
-  <div class="demo-only">
-    <h3>Demo (nur im Klickdummy)</h3>
-    <div class="list">
-      <button class="item" onclick="go('home');setTimeout(triggerPush,400)"><div><div class="t">Push: Wartelisten-Termin frei</div><div class="s">Kommt nach kurzer Pause oben rein</div></div>${I.chev}</button>
-      <button class="item" onclick="go('home');setTimeout(triggerSwapPush,400)"><div><div class="t">Push: Tauschanfrage erhalten</div><div class="s">Kommt nach kurzer Pause oben rein</div></div>${I.chev}</button>
-    </div>
-  </div>
-  <div class="spacer"></div><button class="btn ghost" onclick="resetDemo()">Abmelden</button>`;
+  ${legal}${demo}
+  <div class="spacer"></div><button class="btn ghost" onclick="logout()">Abmelden</button>`;
+}
+function askDelete(){
+  openSheet(`<h1>Konto löschen?</h1>
+    <p class="lead">Dein App-Konto, deine Wartelisten-Wünsche und deine Angebote in der Tauschbörse werden gelöscht.</p>
+    <p class="small" style="margin-top:10px">Gebuchte Termine bleiben bestehen. Sag sie vorher ab, wenn du nicht kommst. Deine Kundenkartei im Salon löscht Locke &amp; Schnörres auf Wunsch vollständig.</p>
+    <div class="spacer"></div>
+    <button class="btn" onclick="logout('Konto gelöscht')">Konto endgültig löschen</button>
+    <button class="btn text" onclick="closeSheet()">Abbrechen</button>`);
 }
 
 /* Push & Reservierung */
 let cdTimer=null;
 function triggerPush(){
-  if(!S.logged){ S.logged=true; render(); }
+  if(!S.logged) quickLogin();
   const p=$('push');
   p.innerHTML=`<div class="ico">L&amp;S</div><div style="flex:1"><div class="h"><span>LOCKE &amp; SCHNÖRRES</span><span>jetzt</span></div><div class="b">Dein Wunschtermin ist frei: Sa, 5. Dez, 10:30 · Haare &amp; Bart bei Chico. 15 Min für dich reserviert.</div></div>`;
   p.onclick=()=>{ p.classList.remove('show'); openHold(); };
@@ -569,7 +714,7 @@ function acceptHold(){
 }
 function declineHold(){ clearInterval(cdTimer); closeSheet(); toast('Alles klar – du bleibst auf der Warteliste'); }
 function triggerSwapPush(){
-  if(!S.logged){ S.logged=true; render(); }
+  if(!S.logged) quickLogin();
   const p=$('push'); const a=S.appts[0];
   p.innerHTML=`<div class="ico">L&amp;S</div><div style="flex:1"><div class="h"><span>LOCKE &amp; SCHNÖRRES</span><span>jetzt</span></div><div class="b">Tauschanfrage: Jemand bietet Di, 8. Dez, 18:30 für deinen Termin am ${a?fmtDay(a.date):'Fr'}.</div></div>`;
   p.onclick=()=>{ p.classList.remove('show'); openSwapReq(); };
